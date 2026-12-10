@@ -708,6 +708,9 @@
       bizApproved: !!o.bizApproved, techApproved: !!o.techApproved, committeeApproved: !!o.committeeApproved,
       vatHeld: !!o.vatHeld, eqHeld: !!o.eqHeld, lcReleased: !!o.lcReleased,
       fin: o.fin || { rev: Math.round((o.amount || 2500000) * 1.45), opex: Math.round((o.amount || 2500000) * 0.85), rate: 11.5, years: 5 },
+      stageTimes: o.stageTimes || { 1: Date.now() },
+      auditLog: o.auditLog || [{ t: new Date().toLocaleTimeString(), msg: 'File initialized' }],
+      lettersSentAt: o.lettersSentAt || null,
       notice: o.notice || null, messages: o.messages || [], itemStates: st
     };
   }
@@ -982,19 +985,22 @@
   function renderOfficer() {
     const filtered = companies.filter(c => queueFilter==='all' || (queueFilter==='district'&&c.amount<=250000000) || (queueFilter==='hq'&&c.amount>250000000) || (queueFilter==='ready'&&c.bizApproved&&c.techApproved));
     document.getElementById('qCount').textContent = companies.length;
-    document.getElementById('officerQueueList').innerHTML = filtered.map(c => `
-      <div class="q-card ${c.id===selOffId?'selected':''}" onclick="selOffId='${c.id}'; renderOfficer();">
-        <div style="display:flex;justify-content:space-between;gap:6px;"><strong style="font-size:13px;">${c.name}</strong><span class="tabular" style="font-size:11px;font-weight:700;color:var(--muted);">${c.elapsed}</span></div>
+    document.getElementById('officerQueueList').innerHTML = filtered.map(c => {
+      const liveTime = (c.stageTimes && c.stageTimes[1]) ? fmtDur(c.stageTimes[1]) : c.elapsed;
+      return `<div class="q-card ${c.id===selOffId?'selected':''}" onclick="selOffId='${c.id}'; renderOfficer();">
+        <div style="display:flex;justify-content:space-between;gap:6px;"><strong style="font-size:13px;">${c.name}</strong><span class="tabular" style="font-size:11px;font-weight:700;color:var(--emerald);">${liveTime}</span></div>
         <div class="muted" style="font-size:11.5px;margin:2px 0 6px;">${(c.amount/1e6).toFixed(1)}M · ${c.amount>250000000?'HQ':'District'} · Stage ${c.stage}/6</div>
         <span class="badge ${c.badge}"><span class="dot"></span>${c.status[lang]}</span>
-      </div>
-    `).join('');
+      </div>`;
+    }).join('');
 
     const sel = getCo(selOffId);
     const items = getItems(sel);
     const isHQ = sel.amount > 250000000;
+    const stT = sel.stageTimes || { 1: Date.now() };
+    const totalDur = fmtDur(stT[1]);
     document.getElementById('revTitle').textContent = sel.name;
-    document.getElementById('revSub').textContent = `${sel.product==='lease'?'Capital Goods Lease':'Project Financing'} (${sel.sector}) · ${(sel.amount/1e6).toFixed(1)}M ETB`;
+    document.getElementById('revSub').textContent = `${sel.product==='lease'?'Capital Goods Lease':'Project Financing'} (${sel.sector}) · ${(sel.amount/1e6).toFixed(1)}M ETB · Live Elapsed: ${totalDur}`;
     document.getElementById('revBadges').innerHTML = `<span class="badge ${isHQ?'b-gold':'b-blue'}">${isHQ?'Head Office (>250M)':'District (≤250M)'}</span><span class="badge ${sel.badge}">${sel.status[lang]}</span>`;
 
     const stgs = [
@@ -1005,7 +1011,11 @@
       { n:5, t:'5. Contract & LC', done: sel.lcReleased },
       { n:6, t:'6. Post-Project', done: false }
     ];
-    document.getElementById('officerStageStrip').innerHTML = stgs.map(s => `<div class="stage-pill ${s.done?'done':''} ${officerStage===s.n?'current':''}" onclick="officerStage=${s.n}; renderOfficer();"><div class="stage-num">${s.done?'✓':s.n}</div><strong>${s.t}</strong></div>`).join('');
+    document.getElementById('officerStageStrip').innerHTML = stgs.map(s => {
+      const start = stT[s.n], end = stT[s.n + 1] || (sel.stage === s.n ? Date.now() : null);
+      const dur = start ? fmtDur(start, end) : '—';
+      return `<div class="stage-pill ${s.done?'done':''} ${officerStage===s.n?'current':''}" onclick="officerStage=${s.n}; renderOfficer();"><div class="stage-num">${s.done?'✓':s.n}</div><strong>${s.t}</strong><div class="tabular muted" style="font-size:10.5px;margin-top:2px;">${dur}</div></div>`;
+    }).join('');
 
     const body = document.getElementById('officerStageBody');
     if (officerStage === 1) {
@@ -1232,16 +1242,74 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
     a.download = `${sel.name.replace(/\s+/g,'_')}_5Yr_DBE_Model.csv`; a.click();
   }
+  function logEv(co, msg) {
+    co.auditLog = co.auditLog || [];
+    co.auditLog.unshift({ t: new Date().toLocaleTimeString(), msg });
+  }
+  function fmtDur(startMs, endMs) {
+    if (!startMs) return '—';
+    const sec = Math.max(1, Math.floor(((endMs || Date.now()) - startMs) / 1000));
+    if (sec < 60) return sec + 's';
+    const min = Math.floor(sec / 60);
+    if (min < 60) return min + 'm ' + (sec % 60) + 's';
+    const hr = Math.floor(min / 60);
+    if (hr < 24) return hr + 'h ' + (min % 60) + 'm';
+    return (hr / 24).toFixed(1) + 'd';
+  }
   function setStage(id, stg) {
-    const c = getCo(id); c.stage = stg; officerStage = stg;
-    c.status = { en:`Stage ${stg} Active`, am:`ደረጃ ${stg}` }; persist(); renderAll();
+    const c = getCo(id);
+    c.stageTimes = c.stageTimes || { 1: Date.now() };
+    if (!c.stageTimes[stg]) c.stageTimes[stg] = Date.now();
+    c.stage = stg; officerStage = stg;
+    c.status = { en:`Stage ${stg} Active`, am:`ደረጃ ${stg}` };
+    logEv(c, `Moved to Stage ${stg}`);
+    persist(); renderAll();
   }
   function generateLetters(id) {
     const c = getCo(id);
     getItems(c).forEach(it => { if (it.ext && it.st==='missing') setItemSt(id, it.id, 'requested'); });
+    c.lettersSentAt = c.lettersSentAt || Date.now();
     const ref = 'DBE/VER/' + Math.floor(10000+Math.random()*90000);
-    document.getElementById('letterBody').textContent = `DEVELOPMENT BANK OF ETHIOPIA — OFFICIAL PARALLEL VERIFICATION LETTER\nRef: ${ref} | Date: ${new Date().toLocaleDateString()}\nTo: Revenue Authority / Land Administration / EPA / Utility Office\n\nSubject: Request for Authenticity Verification — ${c.name} (TIN: ${c.tin})\n\nThe above enterprise has applied for ${c.product==='lease'?'Capital Goods Lease':'Project Financing'} (${(c.amount/1e6).toFixed(1)}M ETB). Please confirm originality of Tax Clearance, Land/Lease Contract, EPA Clearance, and Utility Confirmation referencing ${ref}.`;
+    logEv(c, `Parallel verification letters dispatched (${ref})`);
+    persist();
+    document.getElementById('letterBody').innerHTML = `
+      <div class="glass-sub" style="white-space:pre-line; font-family:inherit; margin-bottom:10px;">DEVELOPMENT BANK OF ETHIOPIA — OFFICIAL PARALLEL VERIFICATION LETTER
+Ref: ${ref} | Timestamp: ${new Date().toLocaleString()}
+To: Revenue Authority / Land Admin / EPA / Utility Office
+
+Subject: Request for Authenticity Verification — ${c.name} (TIN: ${c.tin})
+Please scan the QR code below or visit https://verify.dbe.com.et/${ref} to confirm originality of Tax Clearance, Land/Lease, EPA & Utility records in 30 seconds.</div>
+      <div class="glass-sub" style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; border-color:var(--emerald);">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="background:#fff;color:#0b2545;padding:4px;border-radius:8px;flex-shrink:0;">
+          <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+          <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/>
+        </svg>
+        <div style="flex:1;">
+          <strong>External Office QR Portal (Phone View Demo)</strong>
+          <div class="muted">Enter External Staff PIN &amp; confirm or flag each document individually:</div>
+          <div style="display:flex;gap:6px;align-items:center;margin-top:6px;">
+            <input type="text" id="extPin" value="1234" placeholder="Staff PIN" style="max-width:110px;padding:5px 9px;" />
+            <span class="muted" style="font-size:11px;">Demo PIN: 1234</span>
+          </div>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;" id="extQrChecks">
+            ${getItems(c).filter(it=>it.ext).map(it=>`
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;border-top:1px solid var(--line);padding-top:6px;">
+                <span>Did your office issue <strong>${it.name[lang]}</strong> for <strong>${c.name}</strong>?</span>
+                <div style="display:flex;gap:4px;flex-shrink:0;">
+                  <button class="btn btn-primary btn-sm" onclick="extQrAct('${c.id}','${it.id}','verified','${ref}')">✓ Confirm</button>
+                  <button class="btn btn-danger btn-sm" onclick="extQrAct('${c.id}','${it.id}','flagged','${ref}')">✕ Flag</button>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>`;
     document.getElementById('letterModal').classList.remove('hidden');
+  }
+  function extQrAct(coId, itemId, st, ref) {
+    if ((document.getElementById('extPin').value || '').trim().length < 4) { toast('Enter 4-digit External Staff PIN.'); return; }
+    setItemSt(coId, itemId, st);
+    logEv(getCo(coId), `External office marked ${itemId} as ${st.toUpperCase()} via QR (${ref})`);
+    persist(); toast(`External office response (${st}) recorded!`);
   }
 
   // --- FEEDBACK & COMMITTEE ---
@@ -1271,7 +1339,15 @@
     const e = { type:'approved', sender:'DBE Credit Committee', title:'Credit Committee Decision: Loan Approved!', body:`Congratulations ${c.name}! Approved by the ${c.amount>250000000?'Head Office':'District'} Credit Committee. Proceed to VAT check, equity hold & LC release.`, time:new Date().toLocaleString() };
     c.notice=e; c.messages=c.messages||[]; c.messages.unshift(e); persist(); renderAll(); toast('Approved! Moving to Stage 5.');
   }
-  function submitToDBE() { const co=getCo(activeId); co.submitted=true; co.badge='b-blue'; co.status={en:'1. Submitted to DBE',am:'1. ለባንክ ቀርቧል'}; persist(); renderAll(); toast('Application submitted to DBE!'); }
+  function submitToDBE() {
+    const co = getCo(activeId);
+    co.submitted = true; co.badge = 'b-blue';
+    co.stageTimes = co.stageTimes || {};
+    if (!co.stageTimes[1]) co.stageTimes[1] = Date.now();
+    co.status = { en:'1. Submitted to DBE', am:'1. ለባንክ ቀርቧል' };
+    logEv(co, 'Applicant submitted complete file to DBE');
+    persist(); renderAll(); toast('Application submitted & timestamped!');
+  }
   function goAppScreen(s) { appScreen = s; renderAll(); }
   function filterQueue(f) { queueFilter = f; renderOfficer(); }
   function switchRole(r) { role=r; document.getElementById('d-role-app').classList.toggle('active',r==='applicant'); document.getElementById('d-role-off').classList.toggle('active',r==='officer'); renderAll(); }
@@ -1344,6 +1420,7 @@
     let p=0; const h=tests.map(x=>{const ok=analyzeDBE(x.t).some(r=>!r.ok)===x.f;if(ok)p++;return `<li style="color:${ok?'#15803d':'#b91c1c'};font-weight:700;">${x.l} → ${ok?'PASSED':'FAILED'}</li>`;}).join('');
     const out=document.getElementById('aiOut'); out.classList.remove('hidden'); out.innerHTML=`<div class="advisory"><strong>Benchmark: ${p}/5 (${Math.round(p*20)}%)</strong><ul style="margin:6px 0 0 18px;padding:0;">${h}</ul></div>`;
   }
+  setInterval(() => { if (signedIn && role === 'officer') renderOfficer(); }, 5000);
   renderAll();
 </script>
 </body>
