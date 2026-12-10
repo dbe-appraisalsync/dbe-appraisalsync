@@ -571,7 +571,8 @@
               <div class="glass kpi"><div><div class="muted">Appraisal Quality</div><div class="kpi-v tabular">100%</div><div class="kpi-s">Committee Verified</div></div><div class="kpi-ico" style="background:rgba(189,132,52,0.16);color:var(--gold);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div></div>
             </div>
 
-            <div class="officer-split">
+            <div id="officerDirView" class="hidden"></div>
+            <div class="officer-split" id="officerSplitView">
               <!-- 25% LEFT QUEUE -->
               <div class="glass glass-card" style="padding:14px;">
                 <div class="card-hd" style="margin-bottom:8px;">
@@ -864,7 +865,7 @@
       dnav.innerHTML = `<div class="nav-pills">${tabs.map(t=>`<button class="npill ${appScreen===t.id?'active':''}" onclick="goAppScreen('${t.id}')">${t[lang]}</button>`).join('')}</div><span class="badge b-green"><span class="dot"></span>Applicant</span>`;
       bnav.innerHTML = tabs.slice(0,4).map(t=>`<button class="bnav-btn ${appScreen===t.id?'active':''}" onclick="goAppScreen('${t.id}')"><span>${t[lang].split(' ').slice(0,2).join(' ')}</span></button>`).join('');
     } else {
-      dnav.innerHTML = `<div class="nav-pills"><button class="npill active">DBE Officer 6-Stage Reviewer (25% / 75%)</button></div><span class="badge b-gold"><span class="dot"></span>District & Head Office Staff</span>`;
+      dnav.innerHTML = `<div class="nav-pills"><button class="npill active">DBE Officer 6-Stage Reviewer (25% / 75%)</button></div><span class="badge b-gold"><span class="dot"></span>District &amp; Head Office Staff</span>`;
       bnav.innerHTML = `<button class="bnav-btn active"><span>Reviewer</span></button><button class="bnav-btn" onclick="toggleDrawer(true)"><span>Menu</span></button>`;
     }
   }
@@ -1474,6 +1475,120 @@ Please scan the QR code below or visit https://verify.dbe.com.et/${ref} to confi
     const out=document.getElementById('aiOut'); out.classList.remove('hidden'); out.innerHTML=`<div class="advisory"><strong>Benchmark: ${p}/5 (${Math.round(p*20)}%)</strong><ul style="margin:6px 0 0 18px;padding:0;">${h}</ul></div>`;
   }
   setInterval(() => { if (signedIn && role === 'officer') renderOfficer(); }, 5000);
+  var GOV_DIR_KEY = 'dbe_sync_v7_gov_directory_full';
+  function getDefaultGovOffices() {
+    return [
+      { office: 'Ministry of Trade / Regional Trade Bureau', region: 'Addis / Regional', docs: 'Trade License, Principal Reg, Expansion License', mgr: 'Ato Girma K. (Demo)', phone: '+251-911-000-201', email: 'trade.verify.demo@example.et', custom: false },
+      { office: 'Ethiopian Investment Commission (EIC) / Regional Inv.', region: 'Federal / Regional', docs: 'Investment Certificate, Work Permits', mgr: 'W/ro Selamawit B. (Demo)', phone: '+251-911-000-202', email: 'eic.verify.demo@example.et', custom: false },
+      { office: 'Ministry of Revenue / Regional Tax Authority', region: 'Sub-City / Federal', docs: 'TIN, Tax Clearance, VAT Cert, 3-Yr Tax Records', mgr: 'Ato Dawit M. (Demo)', phone: '+251-911-000-203', email: 'tax.verify.demo@example.et', custom: false },
+      { office: 'DARS — Documents Auth. & Registration (ውልና ማስረጃ)', region: 'Sub-City / Branch', docs: 'Notarized Premises Lease, Power of Attorney', mgr: 'W/ro Bethlehem A. (Demo)', phone: '+251-911-000-204', email: 'dars.verify.demo@example.et', custom: false },
+      { office: 'Land Administration / Urban Lease / Gov Shed Office', region: 'Sub-City / City', docs: 'Land Lease Title Deed, Encumbrance-Free, Gov Shed', mgr: 'W/ro Tigist H. (Demo)', phone: '+251-911-000-205', email: 'land.verify.demo@example.et', custom: false },
+      { office: 'Municipal Construction & Urban Plan Office', region: 'Sub-City / City', docs: 'Arch/Struct/Sanit/Elec Blueprints, Site Plan, Building Permit', mgr: 'Eng. Samuel D. (Demo)', phone: '+251-911-000-206', email: 'permit.verify.demo@example.et', custom: false },
+      { office: 'Ethiopian Electric Utility (EEU)', region: 'District Office', docs: '380V / 3-Phase / 50Hz Power Confirmation & Tariff', mgr: 'Eng. Bekele S. (Demo)', phone: '+251-911-000-207', email: 'eeu.verify.demo@example.et', custom: false },
+      { office: 'Water & Sewerage Authority', region: 'City / Regional', docs: 'Water Supply Availability & Tariff Letter', mgr: 'Eng. Hiwot T. (Demo)', phone: '+251-911-000-208', email: 'water.verify.demo@example.et', custom: false },
+      { office: 'Ethio Telecom', region: 'Enterprise Desk', docs: 'Telecom / Line Availability Confirmation', mgr: 'Ato Yonas G. (Demo)', phone: '+251-911-000-209', email: 'telecom.verify.demo@example.et', custom: false },
+      { office: 'Environmental Protection Authority (EPA)', region: 'Federal / Regional', docs: 'Environmental Clearance & EIA Approval', mgr: 'Dr. Meron T. (Demo)', phone: '+251-911-000-210', email: 'epa.verify.demo@example.et', custom: false },
+      { office: 'Civil Status / Vital Events Registration (ወሳኝ ኩነት)', region: 'Woreda / Sub-City', docs: 'Marriage, Single (<6 mo) & Divorce Certificates', mgr: 'W/ro Aster F. (Demo)', phone: '+251-911-000-211', email: 'vital.verify.demo@example.et', custom: false },
+      { office: 'Ethiopian Management Institute (EMI)', region: 'Addis Ababa', docs: 'Consultant Competency Cert (>10M Feasibility)', mgr: 'Ato Tesfaye N. (Demo)', phone: '+251-911-000-212', email: 'emi.verify.demo@example.et', custom: false },
+      { office: 'NBE Credit Bureau / Partner Banks & MFIs', region: 'National', docs: 'Applicant/Spouse & >5% Shareholder Credit History', mgr: 'Credit Info Desk (Demo)', phone: '+251-911-000-213', email: 'crb.verify.demo@example.et', custom: false },
+      { office: 'Meteorology / Agricultural Soil & Water Lab', region: 'Regional (Agri)', docs: 'Rainfall/Temp, Water Salinity & Soil Test (Sec 14)', mgr: 'Dr. Kebede R. (Demo)', phone: '+251-911-000-214', email: 'agri.verify.demo@example.et', custom: false }
+    ];
+  }
+  function loadGovDir() {
+    try { const r = localStorage.getItem(GOV_DIR_KEY); if (r) { const p = JSON.parse(r); if (Array.isArray(p) && p.length) return p; } } catch {}
+    return getDefaultGovOffices();
+  }
+  var govOffices = loadGovDir();
+  function saveGovDir() { try { localStorage.setItem(GOV_DIR_KEY, JSON.stringify(govOffices)); } catch {} }
+
+  window._selGovIdx = 0;
+  function openOfficeDirectory() {
+    document.getElementById('dhTitle').textContent = `External & Gov Office Directory (${govOffices.length})`;
+    renderGovPopupBody();
+    document.getElementById('docHelpModal').classList.remove('hidden');
+  }
+  function renderGovPopupBody() {
+    if (window._selGovIdx >= govOffices.length) window._selGovIdx = 0;
+    const i = window._selGovIdx;
+    const o = govOffices[i];
+    const sel = getCo(selOffId);
+    const ref = 'DBE/VER/' + Math.floor(10000 + Math.random() * 90000);
+    const sub = encodeURIComponent(`DBE Parallel Verification ${ref} — ${sel.name}`);
+    const body = encodeURIComponent(`Dear ${o.mgr},\n\nPlease verify authenticity of (${o.docs}) submitted by ${sel.name} (TIN: ${sel.tin}) via secure link: https://verify.dbe.com.et/${ref}\n\nDevelopment Bank of Ethiopia`);
+
+    document.getElementById('dhBody').innerHTML = `
+      <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+        <div style="flex:1;min-width:220px;">
+          <label class="lbl">Select Government / Verification Office (${govOffices.length} Total)</label>
+          <select id="govPick" onchange="window._selGovIdx=Number(this.value); renderGovPopupBody();">
+            ${govOffices.map((g, idx) => `<option value="${idx}" ${idx===i?'selected':''}>${idx+1}. ${g.office} (${g.region})</option>`).join('')}
+          </select>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('govAddBox').classList.toggle('hidden')">+ Add Custom Office</button>
+      </div>
+
+      <div id="govAddBox" class="glass-sub hidden" style="border-color:var(--emerald);margin:0;">
+        <strong style="font-size:13px;">Add New Custom Office</strong>
+        <div class="grid-2" style="gap:6px;margin-top:6px;">
+          <div><label class="lbl">Office Name</label><input type="text" id="newGovName" placeholder="e.g. Oromia Industrial Park" /></div>
+          <div><label class="lbl">Region / Sub-City</label><input type="text" id="newGovReg" placeholder="e.g. Adama / Bole" /></div>
+          <div><label class="lbl">Documents Verified</label><input type="text" id="newGovDocs" placeholder="e.g. Shed Lease, Permit" /></div>
+          <div><label class="lbl">Manager / Focal Name</label><input type="text" id="newGovMgr" placeholder="e.g. Ato Solomon T." /></div>
+          <div><label class="lbl">Official SMS Phone</label><input type="text" id="newGovPh" placeholder="+251-911-..." /></div>
+          <div><label class="lbl">Official Email</label><input type="email" id="newGovEm" placeholder="verify@office.gov.et" /></div>
+        </div>
+        <button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="addCustomGovOffice()">Save Custom Office</button>
+      </div>
+
+      <div class="glass-sub" style="margin:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+          <strong>Edit &amp; Contact Selected Office</strong>
+          <span class="badge ${o.custom?'b-gold':'b-green'}">${o.custom?'Custom Office':'DBE Checklist Office'}</span>
+        </div>
+        <div style="margin-bottom:6px;"><label class="lbl">Office / Authority Name</label><input type="text" id="gd_off_${i}" value="${o.office}" /></div>
+        <div class="grid-2" style="gap:6px;margin-bottom:6px;">
+          <div><label class="lbl">Sub-City / Region</label><input type="text" id="gd_reg_${i}" value="${o.region}" /></div>
+          <div><label class="lbl">Manager / Focal Name</label><input type="text" id="gd_mgr_${i}" value="${o.mgr}" /></div>
+          <div><label class="lbl">Official SMS Phone</label><input type="text" id="gd_ph_${i}" value="${o.phone}" /></div>
+          <div><label class="lbl">Official Email</label><input type="email" id="gd_em_${i}" value="${o.email}" /></div>
+        </div>
+        <div style="margin-bottom:8px;"><label class="lbl">Documents Verified</label><input type="text" id="gd_doc_${i}" value="${o.docs}" /></div>
+        <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Active Applicant: <strong>${sel.name}</strong> (TIN: ${sel.tin})</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="saveGovRow(${i})">Save Changes</button>
+          <a class="btn btn-navy btn-sm" style="text-decoration:none;" href="mailto:${encodeURIComponent(o.email)}?subject=${sub}&body=${body}">Email This Office</a>
+          <button class="btn btn-glass btn-sm" onclick="toast('SMS verification link sent to ${o.mgr} (${o.phone})')">Send SMS Link</button>
+          ${o.custom ? `<button class="btn btn-danger btn-sm" onclick="govOffices.splice(${i},1); window._selGovIdx=0; saveGovDir(); renderGovPopupBody(); toast('Custom office deleted.');">Delete</button>` : ''}
+        </div>
+      </div>`;
+  }
+  function addCustomGovOffice() {
+    const office = (document.getElementById('newGovName').value || '').trim();
+    const mgr = (document.getElementById('newGovMgr').value || '').trim();
+    const phone = (document.getElementById('newGovPh').value || '').trim();
+    const email = (document.getElementById('newGovEm').value || '').trim();
+    if (!office || !mgr || (!phone && !email)) { toast('Enter Office Name, Manager Name, and Phone or Email.'); return; }
+    govOffices.unshift({
+      office,
+      region: (document.getElementById('newGovReg').value || '').trim() || 'Custom / Regional',
+      docs: (document.getElementById('newGovDocs').value || '').trim() || 'Custom Verification Document',
+      mgr, phone: phone || 'N/A', email: email || 'N/A', custom: true
+    });
+    window._selGovIdx = 0;
+    saveGovDir(); renderGovPopupBody();
+    toast(`Added "${office}"!`);
+  }
+  function saveGovRow(i) {
+    govOffices[i].office = document.getElementById('gd_off_' + i).value.trim() || govOffices[i].office;
+    govOffices[i].region = document.getElementById('gd_reg_' + i).value.trim() || govOffices[i].region;
+    govOffices[i].mgr = document.getElementById('gd_mgr_' + i).value.trim() || govOffices[i].mgr;
+    govOffices[i].phone = document.getElementById('gd_ph_' + i).value.trim() || govOffices[i].phone;
+    govOffices[i].email = document.getElementById('gd_em_' + i).value.trim() || govOffices[i].email;
+    govOffices[i].docs = document.getElementById('gd_doc_' + i).value.trim() || govOffices[i].docs;
+    saveGovDir(); renderGovPopupBody();
+    toast(`Saved ${govOffices[i].office}!`);
+  }
+
   renderAll();
 </script>
 </body>
