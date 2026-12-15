@@ -543,7 +543,16 @@
             <section id="app-step4" class="hidden">
               <div class="glass glass-card">
                 <div class="card-hd"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><h2>DBE Feedback &amp; Credit Committee Decisions</h2></div><button class="btn btn-primary btn-sm" onclick="goAppScreen('app-step3')">Revise Proposal →</button></div>
+                <div id="appFlaggedBanner" class="hidden" style="margin-bottom:12px;"></div>
                 <div id="applicantInboxList"></div>
+                <div id="appReplyBox" class="glass-sub hidden" style="margin-top:12px;margin-bottom:0;border-color:var(--blue);">
+                  <label class="lbl" id="appReplyLbl">Respond to DBE Appraisal Team &amp; Resubmit</label>
+                  <textarea id="appReplyInput" rows="3" placeholder="Explain what you updated (e.g. uploaded LC-only <=30% advance proforma, added DARS lease transfer clause, or clarified revenue assumptions)..."></textarea>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                    <button class="btn btn-primary btn-sm" onclick="sendApplicantReply()">Send Response &amp; Resubmit for Review →</button>
+                    <button class="btn btn-glass btn-sm" onclick="goAppScreen('app-step2')">Open All Docs (Step 2)</button>
+                  </div>
+                </div>
               </div>
             </section>
           </div>
@@ -579,6 +588,7 @@
                   <div style="display:flex; gap:6px; flex-wrap:wrap;" id="revBadges"></div>
                 </div>
                 <div class="stage-strip" id="officerStageStrip"></div>
+                <div id="offReplyBanner" class="hidden" style="margin-bottom:10px;"></div>
                 <div id="officerStageBody"></div>
               </div>
             </div>
@@ -1553,8 +1563,65 @@
     document.getElementById('docHelpModal').classList.remove('hidden');
   }
   function renderInbox(co) {
+    const am = lang === 'am';
+    const flagged = getItems(co).filter(x => x.st === 'flagged' || (co.submitted && x.st === 'missing'));
+    const fbBan = document.getElementById('appFlaggedBanner');
+    if (fbBan) {
+      if (flagged.length && !co.committeeApproved) {
+        fbBan.classList.remove('hidden');
+        fbBan.innerHTML = `<div class="glass-sub" style="border-left:5px solid var(--amber);margin-bottom:0;">
+          <strong>${am ? `ማስተካከያ / መጫን የሚያስፈልጋቸው ሰነዶች (${flagged.length})` : `Documents Requiring Update or Upload (${flagged.length})`}</strong>
+          <div class="muted" style="margin:2px 0 8px;">${am ? 'ሙሉ ማመልከቻውን እንደገና መሙላት አያስፈልግም — የጎደሉትን ወይም የተመለሱትን ሰነዶች ብቻ እዚህ ይጫኑ፦' : 'No need to reapply from scratch — replace only the flagged/missing documents below:'}</div>
+          ${flagged.slice(0, 6).map(it => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line);">
+            <div style="font-size:12.5px;"><strong>${it.name[lang]}</strong>${it.fileMeta?` <span class="muted">(${it.fileMeta.name})</span>`:''}</div>
+            <div style="display:flex;gap:6px;align-items:center;">${statusBadge(it.st)}<button class="btn btn-primary btn-sm" onclick="triggerFileUpload('${it.id}')">${it.fileMeta?(am?'ቀይር':'Replace File'):(am?'ጫን':'Upload Fix')}</button></div>
+          </div>`).join('')}
+        </div>`;
+      } else {
+        fbBan.classList.add('hidden');
+      }
+    }
+
     const msgs = co.messages || [];
-    document.getElementById('applicantInboxList').innerHTML = msgs.length ? msgs.map(m=>`<div class="glass-sub" style="border-left:5px solid ${m.type==='decline'?'var(--red)':(m.type==='approved'?'var(--emerald)':'var(--amber)')};"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;"><strong>${m.title}</strong><span class="badge b-blue">${m.sender} · ${m.time}</span></div><div style="margin-top:6px;white-space:pre-line;font-size:13px;">${m.body}</div></div>`).join('') : `<div class="glass-sub" style="text-align:center;padding:24px;"><strong>No messages from DBE yet</strong></div>`;
+    document.getElementById('applicantInboxList').innerHTML = msgs.length ? msgs.map(m => {
+      const col = m.type==='decline' ? 'var(--red)' : (m.type==='approved' ? 'var(--emerald)' : (m.type==='applicant' ? 'var(--blue)' : 'var(--amber)'));
+      const bdg = m.type==='applicant' ? 'b-green' : 'b-blue';
+      return `<div class="glass-sub" style="border-left:5px solid ${col};"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;"><strong>${m.title}</strong><span class="badge ${bdg}">${m.sender} · ${m.time}</span></div><div style="margin-top:6px;white-space:pre-line;font-size:13px;">${m.body}</div></div>`;
+    }).join('') : `<div class="glass-sub" style="text-align:center;padding:24px;"><strong>${am?'እስካሁን ከባንኩ የተላከ መልዕክት የለም':'No messages from DBE yet'}</strong></div>`;
+
+    const rBox = document.getElementById('appReplyBox');
+    const declined = msgs[0] && msgs[0].type === 'decline';
+    if (rBox) {
+      rBox.classList.toggle('hidden', (!msgs.length && !flagged.length) || declined || !!co.committeeApproved);
+      const rLbl = document.getElementById('appReplyLbl');
+      if (rLbl) rLbl.textContent = am ? 'ለልማት ባንክ የግምገማ ቡድን መልስ ይላኩ እና ዳግም ያቅርቡ' : 'Respond to DBE Appraisal Team & Resubmit';
+    }
+  }
+
+  function sendApplicantReply() {
+    const inp = document.getElementById('appReplyInput');
+    const txt = (inp ? inp.value : '').trim();
+    if (txt.length < 5) { toast(lang==='am' ? 'እባክዎ አጭር መልስ ወይም ማብራሪያ ይጻፉ።' : 'Enter a short response explaining your update.'); return; }
+    const co = getCo(activeId);
+    co.lastApplicantReply = txt;
+    co.lastApplicantReplyAt = new Date().toLocaleString();
+    co.notice = null;
+    co.badge = 'b-blue';
+    co.status = { en:'Applicant Responded · Re-Review', am:'አመልካች መልስ ሰጥቷል · ዳግም ግምገማ' };
+    co.messages = co.messages || [];
+    co.messages.unshift({
+      type: 'applicant',
+      sender: `${co.name} (Applicant)`,
+      title: lang==='am' ? 'የአመልካች መልስ እና የዘመኑ ሰነዶች' : 'Applicant Response & Updated Submission',
+      body: txt,
+      time: co.lastApplicantReplyAt
+    });
+    checkCompleteFile(co);
+    logEv(co, 'Applicant responded & resubmitted for review');
+    if (inp) inp.value = '';
+    persist();
+    renderAll();
+    toast(lang==='am' ? 'መልስዎ ለባንኩ ቡድን ተልኳል!' : 'Response & updates sent to DBE Appraisal Team!');
   }
 
   // --- OFFICER 6-STAGE WORKSPACE ---
@@ -1574,6 +1641,15 @@
     document.getElementById('revTitle').textContent = sel.name;
     document.getElementById('revSub').textContent = `${sel.plannedWork} · ${sel.workAddr} · ${(sel.amount/1e6).toFixed(1)}M ETB · Elapsed: ${fmtDur(stT[1])}`;
     document.getElementById('revBadges').innerHTML = `<span class="badge ${isHQ?'b-gold':'b-blue'}">${isHQ?'Head Office (>250M)':'District (≤250M)'}</span><span class="badge ${sel.badge}">${sel.status[lang]}</span>`;
+    const orb = document.getElementById('offReplyBanner');
+    if (orb) {
+      if (sel.lastApplicantReply) {
+        orb.classList.remove('hidden');
+        orb.innerHTML = `<div class="glass-sub" style="margin:0;border-left:5px solid var(--blue);"><strong>${lang==='am'?'የአመልካች መልስ / ማብራሪያ':'Latest Applicant Response'} (${sel.lastApplicantReplyAt||''}):</strong><div style="margin-top:3px;font-size:12.5px;">${sel.lastApplicantReply.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div></div>`;
+      } else {
+        orb.classList.add('hidden');
+      }
+    }
 
     const stgs = [{n:1,t:'1. Receiving (100–124)',done:sel.stage>1},{n:2,t:'2. KYC Check',done:sel.kycCleared},{n:3,t:'3. Business & Tech',done:sel.bizApproved&&sel.techApproved},{n:4,t:'4. Committee',done:sel.committeeApproved},{n:5,t:'5. Contract & LC',done:sel.lcReleased},{n:6,t:'6. Post-Project',done:false}];
     document.getElementById('officerStageStrip').innerHTML = stgs.map(s=>{
