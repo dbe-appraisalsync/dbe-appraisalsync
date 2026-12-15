@@ -257,14 +257,16 @@
     .fin-table th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
     .fin-table tr.fin-hi { background: rgba(16, 149, 80, 0.09); font-weight: 800; }
 
-    .drawer-mask { position: absolute; inset: 0; background: rgba(11,37,69,0.45); backdrop-filter: blur(5px); z-index: 80; display: flex; justify-content: flex-end; }
+    .drawer-mask { position: fixed; inset: 0; background: rgba(11,37,69,0.45); backdrop-filter: blur(5px); z-index: 80; display: flex; justify-content: flex-end; }
+    .viewport.mobile-sim .drawer-mask { position: absolute; inset: 0; }
     .drawer-panel { width: 315px; max-width: 90%; height: 100%; background: var(--glass-strong); backdrop-filter: blur(24px); padding: 20px; box-shadow: -12px 0 40px rgba(0,0,0,0.28); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
     .seg-dark { display: flex; background: rgba(148,163,184,0.22); border-radius: 999px; padding: 3px; }
     .seg-dark button { flex: 1; border: none; background: transparent; padding: 7px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--muted); }
     .seg-dark button.active { background: #fff; color: #0b2545; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
     body.dark .seg-dark button.active { background: #1e293b; color: #fff; }
 
-    .modal-mask { position: absolute; inset: 0; background: rgba(11,37,69,0.55); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 95; }
+    .modal-mask { position: fixed; inset: 0; background: rgba(11,37,69,0.55); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 95; }
+    .viewport.mobile-sim .modal-mask { position: absolute; inset: 0; }
     .modal-box { background: var(--glass-strong); backdrop-filter: blur(24px); border: 1px solid var(--glass-border); border-radius: 24px; max-width: 580px; width: 100%; padding: 24px; box-shadow: 0 25px 60px rgba(0,0,0,0.35); max-height: 88vh; overflow-y: auto; }
     .advisory { background: rgba(254, 243, 199, 0.78); border: 1px solid rgba(245, 158, 11, 0.5); border-radius: 16px; padding: 14px; font-size: 13px; }
     body.dark .advisory { background: rgba(120, 53, 15, 0.4); color: #fde68a; }
@@ -594,7 +596,7 @@
         <div class="glass-sub"><label class="lbl">Language / ቋንቋ</label><div class="seg-dark"><button id="d-lang-en" class="active" onclick="setLang('en')">English</button><button id="d-lang-am" onclick="setLang('am')">አማርኛ</button></div></div>
         <div class="glass-sub hide-mob"><label class="lbl">Display Layout</label><div class="seg-dark"><button id="d-mob-off" class="active" onclick="setMobile(false)">Desktop</button><button id="d-mob-on" onclick="setMobile(true)">Mobile App</button></div></div>
         <div class="glass-sub"><label class="lbl">Appearance</label><div class="seg-dark"><button id="d-thm-light" class="active" onclick="setTheme('light')">☀ Light</button><button id="d-thm-dark" onclick="setTheme('dark')">🌙 Dark</button></div></div>
-        <button class="btn btn-glass" onclick="toggleDrawer(false); openGuide();" style="justify-content:flex-start;">Workflow Guide</button>
+        <button class="btn btn-glass" id="d-guide-btn" onclick="toggleDrawer(false); openGuide();" style="justify-content:flex-start;">Applicant Guide</button>
         <button class="btn btn-danger" onclick="resetAllDemoData()" style="justify-content:flex-start; margin-top:auto;">Reset Workspace Data</button>
       </div>
     </div>
@@ -1180,7 +1182,9 @@
     document.getElementById('pmName').textContent = disp;
     const pmSw = document.getElementById('pmSwitchTxt');
     if (pmSw) pmSw.textContent = isApp ? (lang==='am'?'ወደ ባንክ ባለሙያ ቀይር':'Switch to DBE Officer') : (lang==='am'?'ወደ አመልካች ቀይር':'Switch to Applicant');
-    document.getElementById('pmEmail').textContent = isApp ? co.email : 'abebe.t@dbe.gov.et';
+    document.getElementById('pmEmail').textContent = isApp ? co.email : 'credit.officer@dbe.gov.et';
+    const gBtn = document.getElementById('d-guide-btn');
+    if (gBtn) gBtn.textContent = isApp ? (lang==='am' ? 'የአመልካች መመሪያ' : 'Applicant Guide') : (lang==='am' ? 'የባንክ ኦፊሰር መመሪያ' : 'Officer Operations Guide');
     document.getElementById('pmFaydaBadge').innerHTML = isApp ? `<span class="badge b-green">Fayda FIN: ****-${co.faydaFin.slice(-4)}</span>` : `<span class="badge b-gold">Staff ID: DBE-BOLE-042</span>`;
     document.getElementById('pmFaydaRow').classList.toggle('hidden', !isApp);
     document.getElementById('pmDeleteRow').classList.toggle('hidden', !isApp);
@@ -1719,7 +1723,19 @@ Received by: DBE Customer Advisor Desk | ${new Date().toLocaleDateString()}</div
   function setStage(id, stg) { const c=getCo(id); c.stageTimes=c.stageTimes||{1:Date.now()}; if(!c.stageTimes[stg])c.stageTimes[stg]=Date.now(); c.stage=stg; officerStage=stg; c.status={en:`Stage ${stg}`,am:`ደረጃ ${stg}`}; persist(); renderAll(); }
   function goAppScreen(s) { appScreen=s; renderAll(); }
   function filterQueue(f) { queueFilter=f; renderOfficer(); }
-  function switchRole(r) { role = r; renderAll(); }
+  function switchRole(r) {
+    role = r;
+    window._offMobTab = '';
+    const mobSheet = document.getElementById('offMobSheet');
+    if (mobSheet) mobSheet.classList.add('hidden');
+    const da = document.getElementById('d-role-app');
+    const doff = document.getElementById('d-role-off');
+    if (da) da.classList.toggle('active', r === 'applicant');
+    if (doff) doff.classList.toggle('active', r === 'officer');
+    closeProfileMenu();
+    renderAll();
+    toast(r === 'officer' ? 'Switched to DBE Officer Desk' : 'Switched to Applicant Portal');
+  }
   function renderAuthLang() {
     const am = lang === 'am';
     const setTxt = (id, en, amT) => { const el = document.getElementById(id); if (el) el.textContent = am ? amT : en; };
@@ -1767,7 +1783,62 @@ Received by: DBE Customer Advisor Desk | ${new Date().toLocaleDateString()}</div
   function setMobile(on) { mobileSim=on; document.getElementById('viewport').classList.toggle('mobile-sim',on); document.getElementById('d-mob-off').classList.toggle('active',!on); document.getElementById('d-mob-on').classList.toggle('active',on); renderAll(); }
   function setTheme(m) { document.body.classList.toggle('dark',m==='dark'); document.getElementById('d-thm-light').classList.toggle('active',m==='light'); document.getElementById('d-thm-dark').classList.toggle('active',m==='dark'); }
   function toggleDrawer(s) { document.getElementById('drawerMask').classList.toggle('hidden',!s); }
-  function openGuide() { document.getElementById('guideBody').innerHTML=`<div class="glass-sub"><strong>Official DBE v8 Standard</strong><div class="muted">Covers Customer Advisor Receiving Codes (100–124), Lease Training Cert, PLC 110–116, <=30% Advance & LC Only Proforma, 5-Yr 12.6 Financial Workbench & 14 Gov Offices.</div></div>`; document.getElementById('guideModal').classList.remove('hidden'); }
+  function openGuide() {
+    const isApp = role === 'applicant';
+    const am = lang === 'am';
+    const gmTitle = document.querySelector('#guideModal h2');
+    if (gmTitle) {
+      gmTitle.textContent = isApp
+        ? (am ? 'የአመልካች መመሪያ (4 ደረጃዎች)' : 'Applicant Guide (4 Steps)')
+        : (am ? 'የባንክ ኦፊሰር መመሪያ (6 ደረጃዎች)' : 'Officer Operations Guide (6 Stages)');
+    }
+
+    const intro = isApp
+      ? {
+          t: am ? 'መግቢያ — የፋይዳ ማረጋገጫ (eKYC)' : 'Getting Started — Fayda eKYC',
+          d: am
+            ? 'በኢሜይል ወይም በGoogle ይግቡና የፋይዳ FIN/FAN እና OTP አንድ ጊዜ ያረጋግጡ። ከላይ በግራ በኩል ባለው መገለጫ ድርጅቶችን መቀያየር ይችላሉ።'
+            : 'Sign in with Email or Google and verify your Fayda FIN/FAN + OTP once. Use your top-left Profile Menu anytime to switch between enterprises.'
+        }
+      : {
+          t: am ? 'የማመልከቻ ሰልፍ እና የስልጣን ክፍፍል' : 'Queue & Authority Routing (25% Panel / Mobile Apps Tab)',
+          d: am
+            ? '≤250 ሚሊዮን ብር የዲስትሪክት እና >250 ሚሊዮን ብር የዋና መ/ቤት ማመልከቻዎችን ይለዩ፤ የእያንዳንዱን ደረጃ ቆይታ ሰዓት ይከታተሉ።'
+            : 'Filter District (≤250M ETB) vs. Head Office (>250M ETB) applications and monitor live elapsed stage timers.'
+        };
+
+    const appSteps = am ? [
+      { t:'ደረጃ 1 — የብድር / ሊዝ ማመልከቻ ቅጽ', d:'የካፒታል ዕቃ ሊዝ (20% መዋጮ) ወይም የፕሮጀክት ፋይናንስ (25% መዋጮ)፣ የድርጅት ዓይነት (የግል ወይም PLC)፣ ዘርፍ፣ የሚሰራው ሥራ፣ የሥራ ቦታ አድራሻ፣ የማሽን ዓይነት/ብዛት እና መጠን ይሙሉ (ዝቅተኛ 2 ሚሊዮን ብር)።' },
+      { t:'ደረጃ 2 — አስፈላጊ ደጋፊ ሰነዶች', d:'አራቱን የሰነድ ቡድኖች ይክፈቱ፤ ሰነዱን ከየት ማግኘት እንደሚችሉ ለማየት «?» ይጫኑ እና ግልጽ የPDF ፋይሎችን ወይም ስካኖችን ይጫኑ።' },
+      { t:'ደረጃ 3 — የንግድ ዕቅድ / አዋጭነት ጥናት እና መላክ', d:'ከ2–10 ሚሊዮን ብር ከሆነ የንግድ ዕቅድ፣ ከ10 ሚሊዮን ብር በላይ ከሆነ የአዋጭነት ጥናት በPDF ይጫኑና ማመልከቻዎን ለባንኩ ይላኩ።' },
+      { t:'ደረጃ 4 — የባንኩ መልስ እና ክትትል', d:'የማመልከቻዎን ወቅታዊ ሁኔታ ይከታተሉ፤ የባንኩን ቡድኖች አስተያየት እና የብድር ኮሚቴ ውሳኔዎችን በመልስ ሳጥንዎ ውስጥ ያንብቡ።' }
+    ] : [
+      { t:'Step 1 — Loan Application Form', d:'Choose Lease (20% equity) or Project Financing (25% equity), entity type (Sole Prop vs. PLC), sector, planned work, workplace address, equipment type/qty, and budget (Min 2M ETB; ≤250M at District, >250M at Head Office).' },
+      { t:'Step 2 — Supporting Documents (Codes 100–124)', d:'Expand the 4 document groups, click "?" on any item to see where to obtain it in Ethiopia, and upload clear PDFs or scans.' },
+      { t:'Step 3 — Proposal / Feasibility & Submit', d:'Upload your Business Plan (2M–10M ETB) or Feasibility Study (>10M ETB) as a PDF and submit your complete file to DBE.' },
+      { t:'Step 4 — DBE Feedback & Tracking', d:'Check your live status and read anonymized feedback from DBE Appraisal Teams or Credit Committee decisions in your Inbox.' }
+    ];
+
+    const offSteps = am ? [
+      { t:'ደረጃ 1 — ቅበላ (100–124) እና ውጫዊ ማረጋገጫ', d:'በ4 ቡድን የተከፋፈሉትን ሰነዶች ያረጋግጡ ወይም ይመልሱ፤ 14+ የመንግስት መስሪያ ቤቶችን ያስተዳድሩ (+ አዲስ ያክሉ)፤ የQR/SMS ማረጋገጫ ሊንክ ይላኩ፤ እና የ60-ገጽ PDF AI ቅድመ-ፍተሻ ያድርጉ።' },
+      { t:'ደረጃ 2 — KYC እና ≥5% ባለድርሻዎች ፍተሻ', d:'የፋይዳ eKYC፣ የTIN ቁጥሮች፣ የዋስትና መዝገብ እና የሀገር ውስጥ/ውጭ ባንኮች የብድር ታሪክን [702] ያጽዱ።' },
+      { t:'ደረጃ 3 — የቢዝነስ እና የቴክኒክ ጥምር ግምገማ', d:'የቢዝነስ ቡድን ከPDF የተሞላውን የ5-ዓመት ሞዴል (NPV, IRR, DSCR, Payback, P&L, Cash Flow, Repayment, CSV) ይመረምራል፤ የቴክኒክ ቡድን አውቶማቲክ የፕሮፎርማ ፍተሻ (LC ብቻ፣ ≤30% ቅድመ ክፍያ፣ 380V/50Hz፣ HS Code) ያደርጋል። ሁለቱም ስማቸው ሳይገለጽ አስተያየት መላክ ይችላሉ።' },
+      { t:'ደረጃ 4 — የብድር ኮሚቴ ውሳኔ', d:'በዲስትሪክት (≤250ሚ) ወይም በዋና መ/ቤት (>250ሚ) የኮሚቴውን ቅድመ-ሁኔታ እና ውሳኔ (ማጽደቅ፣ ማዘግየት ወይም ውድቅ ማድረግ) በጽሁፍ ለአመልካቹ በDBE Credit Committee ስም ይላኩ።' },
+      { t:'ደረጃ 5 — ውል፣ VAT [207]፣ መዋጮ እና LC መልቀቅ', d:'ከውል በፊት VAT [207] መረጋገጡን፣ 20% (ሊዝ) ወይም 25% (ፕሮጀክት) መዋጮ መያዙን ያረጋግጡና LC ይልቀቁ።' },
+      { t:'ደረጃ 6 — ድህረ-ፕሮጀክት ክትትል (Phase 3)', d:'የደረቅ ወደብ አቅርቦት (ጅቡቲ → ሞጆ/ገላን)፣ የ380V ተከላ እና የብድር አመላለስ አፈጻጸምን ይከታተሉ።' }
+    ] : [
+      { t:'Stage 1 — Receiving (Codes 100–124) & External Verification', d:'Verify/flag the 4 grouped document lists, manage 14+ Gov Office Contacts (+ custom offices), dispatch Parallel Verification / SMS / QR links, and run the 60-page PDF AI Pre-Screen Audit (advisory only).' },
+      { t:'Stage 2 — KYC & ≥5% Shareholders Check', d:'Clear Fayda eKYC, TINs, collateral registry, and domestic/foreign bank credit history [702].' },
+      { t:'Stage 3 — Dual Business & Technical Review', d:'Business Team runs the 5-Year Financial Workbench (auto-synced from PDF: NPV, IRR, DSCR, Payback, P&L, Cash Flow, Repayment, CSV); Technical Team verifies automated proforma specs (LC Only, ≤30% advance, 380V/50Hz, HS Code) & sector docs. Both send anonymized team comments.' },
+      { t:'Stage 4 — Credit Committee (District ≤250M / HQ >250M)', d:'Review dual approvals, NPV/IRR/DSCR & Proposal [902]; record written resolution/conditions and Approve, Defer, or Decline (sent anonymously as DBE Credit Committee).' },
+      { t:'Stage 5 — Contract, VAT [207], Equity Hold & LC Release', d:'Verify mandatory VAT [207] before contract signing, hold 20% (Lease) or 25% (Project) equity contribution, and release LC at sight.' },
+      { t:'Stage 6 — Post-Project Implementation (Phase 3)', d:'Monitor Dry Port arrival (Djibouti → Modjo/Gelan), 380V installation & commissioning, and repayment tracking vs. plan.' }
+    ];
+
+    const list = [intro, ...(isApp ? appSteps : offSteps)];
+    document.getElementById('guideBody').innerHTML = list.map((s, idx) => `<div class="glass-sub" style="margin-bottom:0;${idx===0?'border-left:4px solid var(--emerald);':''}"><strong>${s.t}</strong><div class="muted" style="margin-top:4px;line-height:1.45;">${s.d}</div></div>`).join('');
+    document.getElementById('guideModal').classList.remove('hidden');
+  }
   async function auditAttached(coId, itemId) { const f=sessionFiles[coId+'_'+itemId]; if(!f) return; await handleUpload({target:{files:[f]}}); }
 
   const samples = {
