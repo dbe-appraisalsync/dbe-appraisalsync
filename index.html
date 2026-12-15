@@ -80,10 +80,29 @@
 
     .main { flex: 1; overflow-y: auto; padding: 18px; padding-bottom: 92px; }
     .main-inner { max-width: 1360px; margin: 0 auto; }
-    .app-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 16px; border-radius: 999px; }
-    .nav-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-    .npill { border: none; background: transparent; color: var(--muted); padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; }
-    .npill.active { background: linear-gradient(135deg, #0b2545, #133b6e); color: #fff; box-shadow: 0 4px 14px rgba(11, 37, 69, 0.28); }
+    .app-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 16px; border-radius: 28px; }
+    .nav-pills { display: flex; gap: 9px; flex-wrap: wrap; }
+    .npill {
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(236,244,252,0.68) 100%);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      color: var(--navy); padding: 10px 18px; border-radius: 999px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px;
+      box-shadow: 0 6px 16px rgba(11, 37, 69, 0.09), inset 0 2px 3px rgba(255,255,255,0.95), inset 0 -2px 4px rgba(11,37,69,0.06);
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .npill:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(11, 37, 69, 0.14), inset 0 2px 4px rgba(255,255,255,0.98); }
+    .npill:active { transform: scale(0.97); }
+    .npill.active {
+      background: linear-gradient(135deg, #109550 0%, #0b2545 100%); color: #fff; border-color: rgba(255,255,255,0.45);
+      box-shadow: 0 8px 20px rgba(16, 149, 80, 0.30), inset 0 2px 3px rgba(255,255,255,0.35);
+    }
+    body.dark .npill {
+      background: linear-gradient(180deg, rgba(30,41,59,0.85) 0%, rgba(15,23,42,0.75) 100%);
+      color: #e2e8f0; border-color: rgba(255,255,255,0.16);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.35), inset 0 1px 2px rgba(255,255,255,0.12);
+    }
+    body.dark .npill.active { background: linear-gradient(135deg, #16a34a 0%, #133b6e 100%); color: #fff; }
     .bottom-nav { display: none; background: var(--glass-strong); backdrop-filter: blur(18px); border-top: 1px solid var(--line); padding: 6px 6px; justify-content: space-around; flex-shrink: 0; z-index: 40; }
     .bnav-btn { border: none; background: transparent; color: var(--muted); font-size: 10.5px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 10px; cursor: pointer; border-radius: 999px; }
     .bnav-btn.active { color: #fff; background: linear-gradient(135deg, #109550, #0d7d43); }
@@ -91,16 +110,19 @@
     .viewport.mobile-sim .bottom-nav { display: flex; }
     @media (max-width: 840px) { .app-nav { display: none; } .bottom-nav { display: flex; position: fixed; bottom: 0; left: 0; right: 0; } .hide-mob { display: none !important; } }
 
-    .stage-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 16px; }
+    .stage-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 14px; }
     @media (max-width: 960px) { .stage-strip { grid-template-columns: repeat(3, 1fr); } }
     .viewport.mobile-sim .stage-strip { grid-template-columns: repeat(2, 1fr); }
-    .stage-pill { background: var(--glass-bg); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 16px; padding: 10px 8px; text-align: center; font-size: 11.5px; cursor: pointer; transition: all 0.2s; }
-    .stage-pill:hover { transform: translateY(-2px); }
+    .stage-pill { background: var(--glass-bg); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 12px; padding: 6px 5px; text-align: center; font-size: 10.5px; line-height: 1.25; cursor: pointer; transition: all 0.2s; }
+    .stage-pill:hover { transform: translateY(-1px); }
     .stage-pill.done { border-color: rgba(22, 163, 74, 0.55); background: rgba(22, 163, 74, 0.12); }
-    .stage-pill.current { border: 2px solid var(--navy); background: rgba(19, 59, 110, 0.12); box-shadow: 0 4px 12px rgba(11,37,69,0.14); }
+    .stage-pill.current { border: 1.5px solid var(--navy); background: rgba(19, 59, 110, 0.12); box-shadow: 0 3px 10px rgba(11,37,69,0.12); }
     body.dark .stage-pill.current { border-color: var(--emerald-bright); background: rgba(16,149,80,0.2); }
-    .stage-num { width: 24px; height: 24px; border-radius: 50%; margin: 0 auto 4px; font-weight: 800; font-size: 11px; display: flex; align-items: center; justify-content: center; background: var(--navy); color: #fff; }
+    .stage-num { width: 18px; height: 18px; border-radius: 50%; margin: 0 auto 3px; font-weight: 800; font-size: 10px; display: flex; align-items: center; justify-content: center; background: var(--navy); color: #fff; }
     .stage-pill.done .stage-num { background: var(--emerald-bright); }
+    .acc-chev { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; color: var(--navy); background: rgba(11,37,69,0.08); padding: 4px 10px; border-radius: 999px; }
+    body.dark .acc-chev { color: #e2e8f0; background: rgba(255,255,255,0.12); }
+    .acc-collapse-foot { display: flex; justify-content: flex-end; padding-top: 8px; margin-top: 6px; border-top: 1px dashed var(--line); }
 
     .hero { background: linear-gradient(125deg, #0b2545 0%, #0f4c3a 60%, #109550 100%); border-radius: 24px; padding: 22px 24px; color: #fff; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; border-bottom: 3px solid var(--gold); box-shadow: 0 14px 32px rgba(11, 37, 69, 0.22); }
     .hero h2 { color: #fff; font-size: 20px; margin: 0 0 4px; }
@@ -511,6 +533,7 @@
   let activeId = '';
   let selOffId = '';
   let openTracks = { G1: false, G2: false, G3: true, G4: false };
+  let offTracks = { G1: true, G2: false, G3: false, G4: false };
   let pendingUploadId = null;
   let lastAudit = [];
   window._selGovIdx = 0;
@@ -859,6 +882,8 @@
     logEv(co, `[${itemId}] marked ${st}`); persist(); renderAll();
   }
 
+  function toggleAllTracks(mapObj, openVal) { ['G1','G2','G3','G4'].forEach(k => mapObj[k] = openVal); renderAll(); }
+
   function renderDropdownTracks(targetId, co, items) {
     const names = {
       G1: { en:'1. Application Letter, DBE Training & Licenses', am:'1. ማመልከቻ፣ የባንክ ስልጠና እና የንግድ ፍቃዶች' },
@@ -866,7 +891,11 @@
       G3: { en:'3. Machinery Proformas, Utilities & Environmental Clearance', am:'3. የማሽነሪ ፕሮፎርማ፣ መብራት/ውሃ እና አካባቢ ጥበቃ' },
       G4: { en:'4. Financial History, Equity Proof & Management CVs', am:'4. የፋይናንስ ታሪክ፣ መዋጮ እና የስራ አመራር CV' }
     };
-    document.getElementById(targetId).innerHTML = ['G1','G2','G3','G4'].map(gk => {
+    const controls = `<div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px;">
+      <button class="btn btn-glass btn-sm" onclick="toggleAllTracks(openTracks,true)">${lang==='am'?'ሁሉንም ክፈት ▾':'Expand All ▾'}</button>
+      <button class="btn btn-glass btn-sm" onclick="toggleAllTracks(openTracks,false)">${lang==='am'?'ሁሉንም ዝጋ ▴':'Collapse All ▴'}</button>
+    </div>`;
+    document.getElementById(targetId).innerHTML = controls + ['G1','G2','G3','G4'].map(gk => {
       const grp = items.filter(x => x.g === gk && x.id !== '902');
       if (!grp.length) return '';
       const ver = grp.filter(x => x.st==='verified').length, act = grp.filter(x => x.st==='missing'||x.st==='flagged').length, open = openTracks[gk];
@@ -877,8 +906,9 @@
           <div style="flex:1;min-width:210px;"><strong style="font-size:13px;">${cleanTitle}</strong><button class="help-q" onclick="event.stopPropagation();openDocHelp('${it.id}')">?</button><div class="muted">${it.note[lang]}</div>${fm?`<div style="font-size:11px;color:var(--blue);font-weight:700;">File: ${fm.name}</div>`:''}</div>
           <div style="display:flex;gap:6px;align-items:center;">${statusBadge(it.st)}${it.st!=='verified'?`<button class="btn ${it.st==='missing'||it.st==='flagged'?'btn-primary':'btn-glass'} btn-sm" onclick="event.stopPropagation();triggerFileUpload('${it.id}')">${fm?'Replace':'Upload'}</button>`:''}</div>
         </div>`;
-      }).join('') + `</div>` : '';
-      return `<div class="glass-sub ${open?'open':''}"><div class="acc-head" onclick="openTracks['${gk}']=!openTracks['${gk}'];renderAll();"><div><strong>${names[gk][lang]}</strong><div class="muted">${ver}/${grp.length} verified ${act?`· <span style="color:var(--red);font-weight:700;">${act} pending</span>`:''}</div></div><span class="badge ${ver===grp.length?'b-green':(act?'b-amber':'b-blue')}">${ver}/${grp.length}</span></div>${rows}</div>`;
+      }).join('') + `<div class="acc-collapse-foot"><button class="btn btn-glass btn-sm" onclick="openTracks['${gk}']=false;renderAll();">${lang==='am'?'ዝርዝር ዝጋ ▴':'Collapse section ▴'}</button></div></div>` : '';
+      const chevTxt = open ? (lang==='am'?'ዝጋ ▴':'Collapse ▴') : (lang==='am'?'ዝርዝር ▾':'Expand ▾');
+      return `<div class="glass-sub ${open?'open':''}"><div class="acc-head" onclick="openTracks['${gk}']=!openTracks['${gk}'];renderAll();"><div><strong>${names[gk][lang]}</strong><div class="muted">${ver}/${grp.length} ${lang==='am'?'ተረጋግጧል':'verified'} ${act?`· <span style="color:var(--red);font-weight:700;">${act} pending</span>`:''}</div></div><div style="display:flex;align-items:center;gap:6px;"><span class="badge ${ver===grp.length?'b-green':(act?'b-amber':'b-blue')}">${ver}/${grp.length}</span><span class="acc-chev">${chevTxt}</span></div></div>${rows}</div>`;
     }).join('');
   }
 
@@ -896,6 +926,7 @@
   }
 
   function renderAll() {
+    renderAuthLang();
     document.getElementById('authGate').classList.toggle('hidden', signedIn);
     document.getElementById('appContainer').classList.toggle('hidden', !signedIn);
     if (!signedIn) return;
@@ -1044,24 +1075,44 @@
         <div class="glass-sub" style="font-size:12px;">
           <strong>Contact:</strong> ${sel.contactPerson} (${sel.contactPhone}) | <strong>Equip &amp; Qty:</strong> ${sel.capGoods} | <strong>Entity:</strong> ${sel.entity.toUpperCase()}
         </div>
-        <div style="overflow-x:auto;">
-          <table class="fin-table" style="text-align:left;">
-            <thead><tr><th style="text-align:left;">Code &amp; Document Type</th><th>Copies</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody>
-              ${items.map(it=>`<tr>
-                <td style="text-align:left;"><strong>${it.name[lang]}</strong>${it.fileMeta?`<div style="font-size:11px;color:var(--blue);">File: ${it.fileMeta.name}</div>`:''}</td>
-                <td style="text-align:center;">${it.copies||2}</td>
-                <td>${statusBadge(it.st)}</td>
-                <td><div style="display:flex;gap:4px;justify-content:flex-end;">
-                  ${it.ext?`<button class="btn btn-glass btn-sm" onclick="openExtVerify('${sel.id}','${it.id}')" title="Verify via SMS, Email Link & QR">QR</button>`:''}
-                  ${sessionFiles[sel.id+'_'+it.id]?`<button class="btn btn-glass btn-sm" onclick="auditAttached('${sel.id}','${it.id}')">AI</button>`:''}
-                  ${it.st!=='verified'?`<button class="btn btn-primary btn-sm" onclick="setItemSt('${sel.id}','${it.id}','verified')">✓</button>`:''}
-                  ${it.st!=='flagged'?`<button class="btn btn-danger btn-sm" onclick="setItemSt('${sel.id}','${it.id}','flagged')">✕</button>`:''}
-                </div></td>
-              </tr>`).join('')}
-            </tbody>
-          </table>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0;">
+          <strong style="font-size:12.5px;">Grouped Document Checklist (Click any group to expand/collapse)</strong>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-glass btn-sm" onclick="toggleAllTracks(offTracks,true)">Expand All ▾</button>
+            <button class="btn btn-glass btn-sm" onclick="toggleAllTracks(offTracks,false)">Collapse All ▴</button>
+          </div>
         </div>
+        ${['G1','G2','G3','G4'].map(gk => {
+          const gNames = { G1:'1. Application, Training & Licenses', G2:'2. Entity, Land/Karta & Engineering', G3:'3. Proformas, Utilities, EIA & Study', G4:'4. Financial History, Equity & Management' };
+          const grp = items.filter(x => x.g === gk);
+          if (!grp.length) return '';
+          const open = !!offTracks[gk], ver = grp.filter(x => x.st==='verified').length;
+          return `<div class="glass-sub ${open?'open':''}" style="margin-bottom:8px;">
+            <div class="acc-head" onclick="offTracks['${gk}']=!offTracks['${gk}'];renderOfficer();">
+              <div><strong>${gNames[gk]}</strong><div class="muted">${ver}/${grp.length} verified</div></div>
+              <div style="display:flex;align-items:center;gap:6px;"><span class="badge ${ver===grp.length?'b-green':'b-blue'}">${ver}/${grp.length}</span><span class="acc-chev">${open?'Collapse ▴':'Expand ▾'}</span></div>
+            </div>
+            ${open ? `<div class="acc-body" style="overflow-x:auto;">
+              <table class="fin-table" style="text-align:left;">
+                <thead><tr><th style="text-align:left;">Code &amp; Document Type</th><th>Copies</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                  ${grp.map(it=>`<tr>
+                    <td style="text-align:left;"><strong>${it.name[lang]}</strong>${it.fileMeta?`<div style="font-size:11px;color:var(--blue);">File: ${it.fileMeta.name}</div>`:''}</td>
+                    <td style="text-align:center;">${it.copies||2}</td>
+                    <td>${statusBadge(it.st)}</td>
+                    <td><div style="display:flex;gap:4px;justify-content:flex-end;">
+                      ${it.ext?`<button class="btn btn-glass btn-sm" onclick="openExtVerify('${sel.id}','${it.id}')" title="Verify via SMS, Email Link & QR">QR</button>`:''}
+                      ${sessionFiles[sel.id+'_'+it.id]?`<button class="btn btn-glass btn-sm" onclick="auditAttached('${sel.id}','${it.id}')">AI</button>`:''}
+                      ${it.st!=='verified'?`<button class="btn btn-primary btn-sm" onclick="setItemSt('${sel.id}','${it.id}','verified')">✓</button>`:''}
+                      ${it.st!=='flagged'?`<button class="btn btn-danger btn-sm" onclick="setItemSt('${sel.id}','${it.id}','flagged')">✕</button>`:''}
+                    </div></td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+              <div class="acc-collapse-foot"><button class="btn btn-glass btn-sm" onclick="offTracks['${gk}']=false;renderOfficer();">Collapse section ▴</button></div>
+            </div>` : ''}
+          </div>`;
+        }).join('')}
         <div class="glass-sub" style="margin-top:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
             <div>
@@ -1130,12 +1181,37 @@
           </div>
           <div style="display:flex;gap:6px;margin-bottom:8px;"><button class="btn ${tab==='pnl'?'btn-navy':'btn-glass'} btn-sm" onclick="window._finTab='pnl';renderOfficer();">P&amp;L</button><button class="btn ${tab==='cf'?'btn-navy':'btn-glass'} btn-sm" onclick="window._finTab='cf';renderOfficer();">Cash Flow</button><button class="btn ${tab==='rep'?'btn-navy':'btn-glass'} btn-sm" onclick="window._finTab='rep';renderOfficer();">Repayment</button></div>
           <div style="overflow-x:auto;">${tbl}</div>
-          <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" onclick="getCo('${sel.id}').bizApproved=true;persist();renderOfficer();toast('Business Approved!');">${sel.bizApproved?'✓ Business Approved':'Approve Business'}</button><button class="btn btn-gold btn-sm" onclick="openFbModal('improve')">Send Comment</button><button class="btn btn-glass btn-sm" onclick="viewDocContent('${sel.id}','902')">View Applicant Proposal [902]</button>${sessionFiles[sel.id+'_902']?`<button class="btn btn-glass btn-sm" onclick="openSessionPdf('${sel.id}','902')">Open PDF ↗</button>`:''}</div>
+          <div style="margin-top:10px;">
+            <label class="lbl">Business Team Comment (Sent Anonymously as "DBE Business Appraisal Team")</label>
+            <textarea id="bizCommentBox" rows="2" placeholder="Enter financial viability remarks, DSCR/equity notes, or revision request..." oninput="getCo('${sel.id}').bizComment=this.value;persist();">${(sel.bizComment||'').replace(/</g,'&lt;')}</textarea>
+          </div>
+          <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="getCo('${sel.id}').bizApproved=true;persist();renderOfficer();toast('Business Approved!');">${sel.bizApproved?'✓ Business Approved':'Approve Business'}</button>
+            <button class="btn btn-gold btn-sm" onclick="sendTeamComment('${sel.id}','biz')">Send Comment to Applicant</button>
+            <button class="btn btn-glass btn-sm" onclick="viewDocContent('${sel.id}','902')">View Applicant Proposal [902]</button>
+            ${sessionFiles[sel.id+'_902']?`<button class="btn btn-glass btn-sm" onclick="openSessionPdf('${sel.id}','902')">Open PDF ↗</button>`:''}
+          </div>
         </div>
         <div class="glass-sub" style="border-color:var(--emerald);margin-bottom:0;">
-          <h3 style="color:var(--emerald);">Technical Team · Proforma &amp; Engineering Specs</h3>
-          <div class="muted" style="margin-bottom:8px;">LC Only, &lt;=30% advance, HS Code, 380V/3-Phase/50Hz, Layout Drawing, Validity &amp; Delivery Dates, Install/Training terms, and ${sel.sector} engineering docs.</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" onclick="getCo('${sel.id}').techApproved=true;persist();renderOfficer();toast('Technical Approved!');">${sel.techApproved?'✓ Technical Approved':'Approve Technical'}</button><button class="btn btn-glass btn-sm" onclick="viewDocContent('${sel.id}','501')">View Proforma [501]</button><button class="btn btn-glass btn-sm" onclick="viewDocContent('${sel.id}','902')">View Study [902]</button><button class="btn btn-navy btn-sm" onclick="if(getCo('${sel.id}').bizApproved&&getCo('${sel.id}').techApproved){setStage('${sel.id}',4);}else{toast('Both teams must approve first!');}">Forward to Committee →</button></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+            <h3 style="color:var(--emerald);margin:0;">Technical Team · Automated Proforma &amp; Engineering Check</h3>
+            <span class="badge b-blue">${sel.sector.toUpperCase()} Specs</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            ${analyzeTechSpecs(sel).map(r=>`<span class="badge ${r.ok?'b-green':(r.warn?'b-amber':'b-red')}">${r.label}</span>`).join('')}
+          </div>
+          <div class="muted" style="margin-bottom:8px;"><strong>Equipment Declared:</strong> ${sel.capGoods} · Checks: New machinery, LC Only, &le;30% advance, HS Code, 380V/3-Phase/50Hz, Layout Drawing &amp; ${sel.sector} permits.</div>
+          <div style="margin-bottom:8px;">
+            <label class="lbl">Technical Team Comment (Sent Anonymously as "DBE Technical Appraisal Team")</label>
+            <textarea id="techCommentBox" rows="2" placeholder="Enter machinery spec, proforma LC/advance, layout, 380V, or engineering comments..." oninput="getCo('${sel.id}').techComment=this.value;persist();">${(sel.techComment||'').replace(/</g,'&lt;')}</textarea>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="getCo('${sel.id}').techApproved=true;persist();renderOfficer();toast('Technical Approved!');">${sel.techApproved?'✓ Technical Approved':'Approve Technical'}</button>
+            <button class="btn btn-gold btn-sm" onclick="sendTeamComment('${sel.id}','tech')">Send Comment to Applicant</button>
+            <button class="btn btn-glass btn-sm" onclick="viewDocContent('${sel.id}','501')">View Proforma [501]</button>
+            <button class="btn btn-glass btn-sm" onclick="viewDocContent('${sel.id}','902')">View Study [902]</button>
+            <button class="btn btn-navy btn-sm" onclick="if(getCo('${sel.id}').bizApproved&&getCo('${sel.id}').techApproved){setStage('${sel.id}',4);}else{toast('Both teams must approve first!');}">Forward to Committee →</button>
+          </div>
         </div>`;
     } else if (officerStage === 4) {
       const m4 = compute5YrModel(sel);
@@ -1143,12 +1219,22 @@
         <div class="glass-sub" style="margin-top:10px;">
           <div><strong>Business:</strong> ${sel.bizApproved?'✓ Approved':'Pending'} | <strong>Technical:</strong> ${sel.techApproved?'✓ Approved':'Pending'}</div>
           <div class="muted" style="margin-top:4px;"><strong>Proposal [902]:</strong> ${sel.studyFileName || (getItems(sel).find(x=>x.id==='902')?.fileMeta?.name) || 'Not uploaded'} · <strong>NPV:</strong> ${(m4.npv/1e6).toFixed(2)}M · <strong>IRR:</strong> ${m4.irr.toFixed(1)}% · <strong>Avg DSCR:</strong> ${m4.avgDscr.toFixed(2)}x</div>
+          ${sel.bizComment ? `<div class="muted" style="margin-top:4px;"><strong>Business Note:</strong> ${sel.bizComment.replace(/</g,'&lt;')}</div>` : ''}
+          ${sel.techComment ? `<div class="muted" style="margin-top:2px;"><strong>Technical Note:</strong> ${sel.techComment.replace(/</g,'&lt;')}</div>` : ''}
           <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-glass btn-sm" onclick="viewDocContent('${sel.id}','902')">Read Proposal / Study [902]</button>
             ${sessionFiles[sel.id+'_902']?`<button class="btn btn-glass btn-sm" onclick="openSessionPdf('${sel.id}','902')">Open Original PDF ↗</button>`:''}
           </div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-primary" onclick="committeeApprove('${sel.id}')">Committee: Approve</button><button class="btn btn-gold" onclick="openFbModal('improve')">Defer / Revise</button><button class="btn btn-danger" onclick="openFbModal('decline')">Committee: Decline</button></div>`;
+        <div class="glass-sub">
+          <label class="lbl">Credit Committee Resolution, Conditions &amp; Comments (Sent Anonymously as "DBE Credit Committee")</label>
+          <textarea id="commCommentBox" rows="3" placeholder="Enter approval conditions (e.g. VAT [207] & 20% equity deposit before LC), deferral remarks, or decline justification..." oninput="getCo('${sel.id}').commComment=this.value;persist();">${(sel.commComment||'').replace(/</g,'&lt;')}</textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <button class="btn btn-primary" onclick="committeeApprove('${sel.id}')">Committee: Approve &amp; Notify Applicant</button>
+          <button class="btn btn-gold" onclick="sendTeamComment('${sel.id}','comm','improve')">Defer &amp; Forward Comment</button>
+          <button class="btn btn-danger" onclick="sendTeamComment('${sel.id}','comm','decline')">Committee: Decline &amp; Notify</button>
+        </div>`;
     } else if (officerStage === 5) {
       const eq = sel.product==='lease'?'20%':'25%';
       body.innerHTML = `<strong>Stage 5: Contract, VAT [207], ${eq} Equity Hold &amp; LC Release</strong><div style="margin-top:10px;"><div class="row-item"><strong>1. VAT Cert (Before Contract Signing)</strong><button class="btn ${sel.vatHeld?'btn-primary':'btn-glass'} btn-sm" onclick="getCo('${sel.id}').vatHeld=!getCo('${sel.id}').vatHeld;persist();renderOfficer();">${sel.vatHeld?'✓ Verified':'Verify VAT'}</button></div><div class="row-item"><strong>2. Final ${eq} Equity Hold</strong><button class="btn ${sel.eqHeld?'btn-primary':'btn-glass'} btn-sm" onclick="getCo('${sel.id}').eqHeld=!getCo('${sel.id}').eqHeld;persist();renderOfficer();">${sel.eqHeld?'✓ Held':'Hold Equity'}</button></div><div class="row-item"><strong>3. LC at Sight Release</strong><button class="btn ${sel.lcReleased?'btn-primary':'btn-navy'} btn-sm" onclick="getCo('${sel.id}').lcReleased=true;setStage('${sel.id}',6);toast('LC Released!');">${sel.lcReleased?'✓ Released':'Release LC →'}</button></div></div>`;
@@ -1267,7 +1353,7 @@
 Applicant: ${c.name} | Contact: ${c.contactPerson} (${c.contactPhone})
 Product: ${c.product.toUpperCase()} (${(c.amount/1e6).toFixed(1)}M ETB) | Ref: ${ref}
 Submitted Docs: ${items.filter(x=>x.st!=='missing').map(x=>'['+x.id+']').join(', ')}
-Received by: Abebe T. (DBE Advisor) | ${new Date().toLocaleDateString()}</div>
+Received by: DBE Customer Advisor Desk | ${new Date().toLocaleDateString()}</div>
       </div>
       <div class="glass-sub" style="border-color:var(--emerald);margin-bottom:0;">
         <strong>External Office QR Verification Portal (PIN: 1234)</strong>
@@ -1305,17 +1391,125 @@ Received by: Abebe T. (DBE Advisor) | ${new Date().toLocaleDateString()}</div>
   function updFin(id) { const c=getCo(id); c.fin.rev=Number(document.getElementById('calcRev').value)||c.fin.rev; c.fin.opexPct=Number(document.getElementById('calcOpexPct').value)||62; c.fin.rate=Number(document.getElementById('calcRate').value)||11.5; c.fin.years=Number(document.getElementById('calcYears').value)||5; persist(); renderOfficer(); }
   function exportFinCSV(id) { const sel=getCo(id), m=compute5YrModel(sel); let csv='Item,Yr1,Yr2,Yr3,Yr4,Yr5\n'; const add=(l,f)=>{csv+=`${l},${m.rows.map(f).join(',')}\n`;}; add('Revenue',r=>r.rev); add('EBITDA',r=>r.ebitda); add('NetProfit',r=>r.net); add('DSCR',r=>r.dscr.toFixed(2)); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=`${sel.name}_DBE_Model.csv`; a.click(); }
 
-  // --- FEEDBACK, COMMITTEE, AI AUDIT ---
-  let fbMode='improve';
-  function openFbModal(m) { fbMode=m; const sel=getCo(selOffId); const issues=getItems(sel).filter(x=>x.st==='missing'||x.st==='flagged').map(x=>'- '+x.name[lang]); document.getElementById('fbEmail').value=sel.email; document.getElementById('fbTitle').textContent=m==='decline'?'Credit Committee: Formal Decline':'DBE Officer Feedback: Update Requested'; document.getElementById('fbMessage').value=m==='decline'?`Dear ${sel.name},\n\nDeclined by DBE Credit Committee:\n${issues.join('\n')||'- Financial viability criteria not met.'}`:`Dear ${sel.name},\n\nPlease update the following items:\n${issues.join('\n')||'- Please revise feasibility projections.'}`; document.getElementById('fbModal').classList.remove('hidden'); }
-  function sendFeedbackNotice() { const msg=document.getElementById('fbMessage').value.trim(); if(msg.length<10) return; const sel=getCo(selOffId); sel.badge=fbMode==='decline'?'b-red':'b-amber'; sel.status=fbMode==='decline'?{en:'Committee Declined',am:'ውድቅ ሆኗል'}:{en:'Update Requested',am:'ማስተካከያ ተጠይቋል'}; const e={type:fbMode,sender:fbMode==='decline'?'DBE Credit Committee':'DBE Officer',title:fbMode==='decline'?'Decision: Declined':'Feedback: Update Required',body:msg,time:new Date().toLocaleString()}; sel.notice=e; sel.messages=sel.messages||[]; sel.messages.unshift(e); persist(); closeModal('fbModal'); renderAll(); toast('Sent to Applicant Inbox!'); }
+  // --- FEEDBACK, COMMITTEE, TECH AUTOMATION & ANONYMIZED MESSAGING ---
+  function analyzeTechSpecs(sel) {
+    const raw = (sessionTexts[sel.id + '_501'] || '') + '\n' + (sessionTexts[sel.id + '_902'] || sel.studyText || '') + '\n' + (sel.capGoods || '');
+    const txt = raw.toLowerCase();
+    const hasDoc = raw.trim().length > 60;
+    const out = [];
+    const usedBad = /\bused\s+(?:machinery|equipment|machine|plant|line|cnc|router)\b|refurbished/.test(txt);
+    out.push({ ok: !usedBad && hasDoc, warn: !usedBad && !hasDoc, label: usedBad ? 'Used Machinery Flagged ✗' : (hasDoc ? 'New Machinery ✓' : 'Machinery: Awaiting PDF') });
+    const advM = txt.match(/advance[^.\n]{0,30}?(\d+(?:\.\d+)?)\s*%/);
+    const advBad = advM && Number(advM[1]) > 30;
+    const hasLC = /\blc\b|letter of credit/.test(txt);
+    out.push({ ok: !advBad && hasLC, warn: !advBad && !hasLC, label: advBad ? `Advance ${advM[1]}% > 30% ✗` : (hasLC ? 'LC Only · Adv ≤30% ✓' : 'Verify LC & ≤30% Adv') });
+    const hasPower = /380v|3-phase|three phase|50hz/.test(txt);
+    out.push({ ok: hasPower, warn: !hasPower, label: hasPower ? '380V / 3-Phase / 50Hz ✓' : 'Check 380V/50Hz & Layout' });
+    const needEia = ['industrial','agro','mining'].includes(sel.sector);
+    const eiaSt = (sel.itemStates && sel.itemStates['901'] && sel.itemStates['901'].st) || 'missing';
+    if (needEia) out.push({ ok: eiaSt === 'verified', warn: eiaSt === 'submitted' || eiaSt === 'requested', label: eiaSt === 'verified' ? 'EIA [901] Verified ✓' : 'EIA [901] Pending' });
+    return out;
+  }
+
+  function sendTeamComment(coId, teamKey, modeOverride) {
+    const sel = getCo(coId);
+    const teamMeta = {
+      biz:  { sender: 'DBE Business Appraisal Team', field: 'bizComment', title: 'Business Appraisal Team Feedback' },
+      tech: { sender: 'DBE Technical Appraisal Team', field: 'techComment', title: 'Technical Appraisal Team Feedback' },
+      comm: { sender: 'DBE Credit Committee', field: 'commComment', title: modeOverride==='decline' ? 'Credit Committee Decision: Declined' : 'Credit Committee Review Notice' }
+    }[teamKey] || { sender: 'DBE Appraisal Team', field: 'bizComment', title: 'DBE Appraisal Feedback' };
+
+    const txt = (sel[teamMeta.field] || '').trim();
+    if (txt.length < 5) { toast('Enter a comment in the box before sending.'); return; }
+    const mode = modeOverride || 'improve';
+    sel.badge = mode === 'decline' ? 'b-red' : 'b-amber';
+    sel.status = mode === 'decline' ? { en:'Committee Declined', am:'ውድቅ ሆኗል' } : { en:'Team Feedback Sent', am:'የቡድን አስተያየት ተልኳል' };
+    const e = { type: mode, sender: teamMeta.sender, title: teamMeta.title, body: `Dear ${sel.name},\n\n${txt}`, time: new Date().toLocaleString() };
+    sel.notice = e;
+    sel.messages = sel.messages || [];
+    sel.messages.unshift(e);
+    logEv(sel, `${teamMeta.sender} sent notice`);
+    persist();
+    renderAll();
+    toast(`Anonymized feedback sent as ${teamMeta.sender}!`);
+  }
+
+  let fbMode='improve', fbTeam='intake';
+  function openFbModal(m, team) {
+    fbMode = m;
+    fbTeam = team || (officerStage===4 ? 'comm' : (officerStage===3 ? 'biz' : 'intake'));
+    const sel = getCo(selOffId);
+    const issues = getItems(sel).filter(x=>x.st==='missing'||x.st==='flagged').map(x=>'- '+x.name[lang]);
+    document.getElementById('fbEmail').value = sel.email;
+    document.getElementById('fbTitle').textContent = m==='decline' ? 'Credit Committee: Formal Decline' : 'DBE Team Feedback: Update Requested';
+    document.getElementById('fbMessage').value = m==='decline'
+      ? `Dear ${sel.name},\n\nDeclined by DBE Credit Committee:\n${issues.join('\n')||'- Financial viability criteria not met.'}`
+      : `Dear ${sel.name},\n\nPlease update the following items:\n${issues.join('\n')||'- Please revise feasibility projections.'}`;
+    document.getElementById('fbModal').classList.remove('hidden');
+  }
+  function sendFeedbackNotice() {
+    const msg = document.getElementById('fbMessage').value.trim();
+    if (msg.length < 10) return;
+    const sel = getCo(selOffId);
+    const teamMap = { biz:'DBE Business Appraisal Team', tech:'DBE Technical Appraisal Team', comm:'DBE Credit Committee', intake:'DBE Appraisal Team' };
+    const senderName = fbMode==='decline' ? 'DBE Credit Committee' : (teamMap[fbTeam] || 'DBE Appraisal Team');
+    sel.badge = fbMode==='decline' ? 'b-red' : 'b-amber';
+    sel.status = fbMode==='decline' ? {en:'Committee Declined',am:'ውድቅ ሆኗል'} : {en:'Update Requested',am:'ማስተካከያ ተጠይቋል'};
+    const e = { type:fbMode, sender:senderName, title:fbMode==='decline'?'Decision: Declined':'Feedback: Update Required', body:msg, time:new Date().toLocaleString() };
+    sel.notice = e; sel.messages = sel.messages || []; sel.messages.unshift(e);
+    persist(); closeModal('fbModal'); renderAll(); toast(`Sent anonymously as ${senderName}!`);
+  }
   function openMailClient() { window.location.href=`mailto:${encodeURIComponent(document.getElementById('fbEmail').value)}?subject=DBE%20Notice&body=${encodeURIComponent(document.getElementById('fbMessage').value)}`; }
-  function committeeApprove(id) { const c=getCo(id); c.committeeApproved=true; c.stage=5; officerStage=5; c.badge='b-green'; c.status={en:'5. Approved · LC',am:'5. ጸድቋል'}; const e={type:'approved',sender:'DBE Credit Committee',title:'Credit Committee Decision: Approved!',body:`Congratulations ${c.name}! Proceed to VAT [207], equity hold & LC release.`,time:new Date().toLocaleString()}; c.notice=e; c.messages=c.messages||[]; c.messages.unshift(e); persist(); renderAll(); toast('Approved by Committee!'); }
+  function committeeApprove(id) {
+    const c = getCo(id);
+    c.committeeApproved = true; c.stage = 5; officerStage = 5; c.badge = 'b-green';
+    c.status = {en:'5. Approved · LC',am:'5. ጸድቋል'};
+    const cond = (c.commComment || '').trim();
+    const bodyTxt = `Congratulations ${c.name}! Your financing request has been approved by the DBE Credit Committee. Proceed to VAT [207], equity hold & LC release.${cond ? `\n\nCommittee Conditions / Notes:\n${cond}` : ''}`;
+    const e = { type:'approved', sender:'DBE Credit Committee', title:'Credit Committee Decision: Approved!', body:bodyTxt, time:new Date().toLocaleString() };
+    c.notice = e; c.messages = c.messages || []; c.messages.unshift(e);
+    persist(); renderAll(); toast('Approved by DBE Credit Committee!');
+  }
   function submitToDBE() { const co=getCo(activeId); co.submitted=true; co.badge='b-blue'; co.status={en:'1. Submitted to DBE',am:'1. ለባንክ ቀርቧል'}; logEv(co,'Submitted complete file'); persist(); renderAll(); toast('Submitted to DBE!'); }
   function setStage(id, stg) { const c=getCo(id); c.stageTimes=c.stageTimes||{1:Date.now()}; if(!c.stageTimes[stg])c.stageTimes[stg]=Date.now(); c.stage=stg; officerStage=stg; c.status={en:`Stage ${stg}`,am:`ደረጃ ${stg}`}; persist(); renderAll(); }
   function goAppScreen(s) { appScreen=s; renderAll(); }
   function filterQueue(f) { queueFilter=f; renderOfficer(); }
   function switchRole(r) { role=r; document.getElementById('d-role-app').classList.toggle('active',r==='applicant'); document.getElementById('d-role-off').classList.toggle('active',r==='officer'); renderAll(); }
+  function renderAuthLang() {
+    const am = lang === 'am';
+    const setTxt = (id, en, amT) => { const el = document.getElementById(id); if (el) el.textContent = am ? amT : en; };
+    setTxt('t_a1_t', 'Sign in to Apply for Financing', 'ለብድር / ሊዝ ለማመልከት ይግቡ');
+    setTxt('t_a1_s', 'Step 1/2: Enter email & company name (saved separately in DBE queue), then verify Fayda.', 'ደረጃ 1/2፡ ኢሜይልና የድርጅት ስም ያስገቡና በፋይዳ ያረጋግጡ።');
+    setTxt('t_a1_g', 'Continue with Google (Gmail)', 'በGoogle (Gmail) ይቀጥሉ');
+    setTxt('t_a1_next', 'Continue to Fayda Verification →', 'ወደ ፋይዳ ማረጋገጫ ይቀጥሉ →');
+
+    const s1 = document.getElementById('authStep1');
+    if (s1) {
+      const lbls = s1.querySelectorAll('label.lbl');
+      if (lbls[0]) lbls[0].textContent = am ? 'የአመልካች ኢሜይል (ለእያንዳንዱ ድርጅት)' : 'Applicant Email (unique per company)';
+      if (lbls[1]) lbls[1].textContent = am ? 'የድርጅት / ኢንተርፕራይዝ ስም' : 'Company / Enterprise Name';
+      const staffHint = s1.querySelectorAll('.muted')[1];
+      if (staffHint) staffHint.textContent = am ? 'የልማት ባንክ ሰራተኛ?' : 'DBE Bank Staff?';
+      const staffBtn = s1.querySelector('button[onclick="staffSignIn()"]');
+      if (staffBtn) staffBtn.textContent = am ? 'የባንክ ባለሙያ መግቢያ' : 'DBE Officer Sign-In';
+    }
+    const s2 = document.getElementById('authStep2');
+    if (s2) {
+      const h2 = s2.querySelector('h2'), p = s2.querySelector('p.muted'), lbls = s2.querySelectorAll('label.lbl');
+      if (h2) h2.textContent = am ? 'የፋይዳ ዲጂታል መታወቂያ ማረጋገጫ (eKYC)' : 'Verify Fayda Digital ID (eKYC)';
+      if (p) p.textContent = am ? 'ደረጃ 2/2፡ የፋይዳ FIN/FAN እና OTP በማስገባት ማንነትዎን ከማመልከቻው ጋር ያያይዙ።' : 'Step 2/2: Verify Fayda FIN/FAN & OTP to attach your identity to this application.';
+      if (lbls[0]) lbls[0].textContent = am ? 'የፋይዳ FIN / FAN ቁጥር' : 'Fayda FIN / FAN';
+      if (lbls[1]) lbls[1].textContent = am ? 'ባለ 6-አሃዝ የፋይዳ OTP ያስገቡ (482910)' : 'Enter 6-Digit Fayda OTP (Demo: 482910)';
+      const otpBtn = s2.querySelector('button[onclick="sendDemoOtp()"]');
+      if (otpBtn) otpBtn.textContent = am ? 'OTP ላክ' : 'Send OTP';
+      const conSpan = s2.querySelector('label span');
+      if (conSpan) conSpan.textContent = am ? 'የልማት ባንክ የፋይዳ ማንነቴን እንዲያረጋግጥ እና እንዲያያይዝ እስማማለሁ (አዋጅ 1284/2023)።' : 'I consent to DBE verifying my Fayda identity & attaching this eKYC record (Proclamation 1284/2023).';
+      const goBtn = s2.querySelector('button[onclick="completeFaydaGate()"]');
+      if (goBtn) goBtn.textContent = am ? 'አረጋግጥና ወደ ማመልከቻ ግባ →' : 'Verify & Enter Application →';
+      const bkBtn = s2.querySelector('button[onclick="backToStep1()"]');
+      if (bkBtn) bkBtn.textContent = am ? 'ተመለስ' : 'Back';
+    }
+  }
   function setLang(l) { lang=l; ['d-lang-en','a-en'].forEach(i=>document.getElementById(i).classList.toggle('active',l==='en')); ['d-lang-am','a-am'].forEach(i=>document.getElementById(i).classList.toggle('active',l==='am')); renderAll(); }
   function setMobile(on) { mobileSim=on; document.getElementById('viewport').classList.toggle('mobile-sim',on); document.getElementById('d-mob-off').classList.toggle('active',!on); document.getElementById('d-mob-on').classList.toggle('active',on); renderAll(); }
   function setTheme(m) { document.body.classList.toggle('dark',m==='dark'); document.getElementById('d-thm-light').classList.toggle('active',m==='light'); document.getElementById('d-thm-dark').classList.toggle('active',m==='dark'); }
