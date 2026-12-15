@@ -78,8 +78,12 @@
     .sdot { flex: 1; height: 6px; border-radius: 999px; background: #cbd5e1; }
     .sdot.active { background: linear-gradient(90deg, #109550, #16a34a); }
 
-    .main { flex: 1; overflow-y: auto; padding: 18px; padding-bottom: 92px; }
-    .main-inner { max-width: 1360px; margin: 0 auto; }
+    .main { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 18px; padding-bottom: 92px; }
+    .main-inner { max-width: 1360px; width: 100%; min-width: 0; margin: 0 auto; }
+    .grid-2 > *, .grid-3 > *, .grid-4 > *, .officer-split > * { min-width: 0; max-width: 100%; }
+    .glass, .glass-card, .glass-sub { max-width: 100%; overflow-wrap: anywhere; }
+    .acc-head { flex-wrap: wrap; }
+    #fileInput { max-width: 100% !important; width: 100%; }
     .app-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 16px; border-radius: 26px; }
     .nav-pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .npill {
@@ -156,6 +160,53 @@
     .officer-split { display: grid; grid-template-columns: minmax(260px, 25%) 1fr; gap: 18px; align-items: start; }
     @media (max-width: 960px) { .grid-2, .grid-3, .grid-4, .officer-split { grid-template-columns: 1fr; } }
     .viewport.mobile-sim .grid-2, .viewport.mobile-sim .grid-3, .viewport.mobile-sim .grid-4, .viewport.mobile-sim .officer-split { grid-template-columns: 1fr; }
+    .viewport.mobile-sim #offQueueCard { display: none; }
+    @media (max-width: 840px) { #offQueueCard { display: none; } }
+
+    .mob-sheet-mask { position: fixed; inset: 0 0 64px 0; background: rgba(11, 37, 69, 0.45); backdrop-filter: blur(5px); z-index: 38; display: flex; align-items: flex-end; padding: 10px; }
+    .viewport.mobile-sim .mob-sheet-mask { position: absolute; inset: 0 0 64px 0; }
+    .mob-sheet-panel { width: 100%; max-height: 76vh; overflow-y: auto; background: var(--glass-strong); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1.5px solid var(--glass-border); border-radius: 22px; padding: 16px; box-shadow: 0 -14px 40px rgba(11, 37, 69, 0.28); }
+    .mob-stg-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,0.65); color: var(--text); cursor: pointer; text-align: left; margin-bottom: 7px; font-size: 13px; font-weight: 700; }
+    body.dark .mob-stg-row { background: rgba(30,41,59,0.72); }
+    .mob-stg-row.current { border: 1.5px solid var(--emerald); background: rgba(16,149,80,0.14); }
+
+    /* Mobile Full-Width Fit (No Page Horizontal Scroll) */
+    .viewport.mobile-sim .topbar { padding: 10px 12px; }
+    .viewport.mobile-sim #topUserName { max-width: 165px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .viewport.mobile-sim .main { padding: 12px 10px 84px; }
+    .viewport.mobile-sim .glass-card { padding: 13px; border-radius: 18px; }
+    .viewport.mobile-sim .glass-sub { padding: 11px; border-radius: 14px; }
+    .viewport.mobile-sim .badge { white-space: normal; text-align: left; }
+    .viewport.mobile-sim .fin-table { font-size: 11px; }
+    .viewport.mobile-sim .fin-table th, .viewport.mobile-sim .fin-table td { padding: 5px 4px; }
+    .viewport.mobile-sim .doc-check-table thead { display: none; }
+    .viewport.mobile-sim .doc-check-table, .viewport.mobile-sim .doc-check-table tbody { display: block; width: 100%; }
+    .viewport.mobile-sim .doc-check-table tr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+    .viewport.mobile-sim .doc-check-table tr:last-child { border-bottom: none; }
+    .viewport.mobile-sim .doc-check-table td { border: none; padding: 0; text-align: left !important; }
+    .viewport.mobile-sim .doc-check-table td:first-child { width: 100%; font-size: 12.5px; }
+    .viewport.mobile-sim .doc-check-table td:nth-child(2) { font-size: 11px; color: var(--muted); }
+    .viewport.mobile-sim .doc-check-table td:nth-child(2)::before { content: "Copies: "; font-weight: 700; }
+    .viewport.mobile-sim .doc-check-table td:last-child { margin-left: auto; }
+    @media (max-width: 840px) {
+      .topbar { padding: 10px 12px; }
+      #topUserName { max-width: 165px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .main { padding: 12px 10px 84px; }
+      .glass-card { padding: 13px; border-radius: 18px; }
+      .glass-sub { padding: 11px; border-radius: 14px; }
+      .badge { white-space: normal; text-align: left; }
+      .fin-table { font-size: 11px; }
+      .fin-table th, .fin-table td { padding: 5px 4px; }
+      .doc-check-table thead { display: none; }
+      .doc-check-table, .doc-check-table tbody { display: block; width: 100%; }
+      .doc-check-table tr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+      .doc-check-table tr:last-child { border-bottom: none; }
+      .doc-check-table td { border: none; padding: 0; text-align: left !important; }
+      .doc-check-table td:first-child { width: 100%; font-size: 12.5px; }
+      .doc-check-table td:nth-child(2) { font-size: 11px; color: var(--muted); }
+      .doc-check-table td:nth-child(2)::before { content: "Copies: "; font-weight: 700; }
+      .doc-check-table td:last-child { margin-left: auto; }
+    }
 
     .kpi { padding: 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .kpi-ico { width: 40px; height: 40px; border-radius: 13px; background: rgba(16,149,80,0.14); color: var(--emerald); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -488,7 +539,7 @@
             </div>
 
             <div class="officer-split">
-              <div class="glass glass-card" style="padding:14px;">
+              <div class="glass glass-card" id="offQueueCard" style="padding:14px;">
                 <div class="card-hd" style="margin-bottom:8px;">
                   <div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><h2 style="font-size:14.5px;">Queue</h2></div>
                   <span class="badge b-blue tabular" id="qCount">0</span>
@@ -514,6 +565,7 @@
           </section>
         </div>
       </main>
+      <div class="mob-sheet-mask hidden" id="offMobSheet" onclick="if(event.target===this) closeOffMobSheet()"></div>
       <nav class="bottom-nav" id="bottomNav"></nav>
     </div>
 
@@ -951,8 +1003,107 @@
       }).join('')}</div><span class="badge b-green"><span class="dot"></span>${lang==='am'?'አመልካች':'Applicant'}</span>`;
       bnav.innerHTML = tabs.map(t => `<button class="bnav-btn ${appScreen===t.id?'active':''}" onclick="goAppScreen('${t.id}')">${t.count?`<span class="bnav-badge">${t.count}</span>`:''}${t.ico}<span>${lang==='am'?t.mobAm:t.mobEn}</span></button>`).join('');
     } else {
+      const selC = getCo(selOffId);
+      const shortCo = selC ? (selC.name.length > 18 ? selC.name.slice(0, 17) + '…' : selC.name) : 'Select';
       dnav.innerHTML = `<div class="nav-pills"><button class="npill active">DBE Officer 6-Stage Reviewer (Receiving Codes 100–124)</button></div><span class="badge b-gold"><span class="dot"></span>District &amp; Head Office Staff</span>`;
-      bnav.innerHTML = `<button class="bnav-btn active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12l2 2 4-4"/></svg><span>Reviewer</span></button><button class="bnav-btn" onclick="toggleDrawer(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg><span>Menu</span></button>`;
+      bnav.innerHTML = `
+        <button class="bnav-btn ${window._offMobTab==='queue'?'active':''}" onclick="toggleOffMobSheet('queue')">
+          <span class="bnav-badge" style="background:var(--navy);">${companies.length}</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>Applications · ${shortCo}</span>
+        </button>
+        <button class="bnav-btn ${window._offMobTab==='stages'?'active':(!window._offMobTab?'active':'')}" onclick="toggleOffMobSheet('stages')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12l2 2 4-4"/></svg>
+          <span>Review · Stage ${officerStage}/6 ▾</span>
+        </button>`;
+    }
+  }
+
+  function toggleOffMobSheet(tab) {
+    window._offMobTab = (window._offMobTab === tab) ? '' : tab;
+    renderNav();
+    renderOffMobSheet();
+  }
+  function closeOffMobSheet() {
+    window._offMobTab = '';
+    const el = document.getElementById('offMobSheet');
+    if (el) el.classList.add('hidden');
+    renderNav();
+  }
+  function selectMobApplicant(id) {
+    selOffId = id;
+    closeOffMobSheet();
+    renderAll();
+  }
+  function selectMobStage(n) {
+    officerStage = n;
+    closeOffMobSheet();
+    renderAll();
+  }
+  function renderOffMobSheet() {
+    const el = document.getElementById('offMobSheet');
+    if (!el) return;
+    if (!window._offMobTab || role !== 'officer') { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+
+    if (window._offMobTab === 'queue') {
+      const filtered = companies.filter(c => queueFilter==='all' || (queueFilter==='district'&&c.amount<=250000000) || (queueFilter==='hq'&&c.amount>250000000) || (queueFilter==='ready'&&c.bizApproved&&c.techApproved));
+      el.innerHTML = `<div class="mob-sheet-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong style="font-size:15px;">Select Applicant (${companies.length})</strong>
+          <button class="btn btn-glass btn-sm" onclick="closeOffMobSheet()">Close ✕</button>
+        </div>
+        <label class="lbl">Quick Dropdown Switch (All ${companies.length} Projects)</label>
+        <select onchange="selectMobApplicant(this.value)" style="margin-bottom:10px;">
+          ${companies.map((c, idx) => `<option value="${c.id}" ${c.id===selOffId?'selected':''}>${idx+1}. ${c.name} (${(c.amount/1e6).toFixed(1)}M · Stage ${c.stage}/6)</option>`).join('')}
+        </select>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">
+          <button class="btn ${queueFilter==='all'?'btn-navy':'btn-glass'} btn-sm" onclick="queueFilter='all';renderOfficer();renderOffMobSheet();">All</button>
+          <button class="btn ${queueFilter==='district'?'btn-navy':'btn-glass'} btn-sm" onclick="queueFilter='district';renderOfficer();renderOffMobSheet();">≤250M</button>
+          <button class="btn ${queueFilter==='hq'?'btn-navy':'btn-glass'} btn-sm" onclick="queueFilter='hq';renderOfficer();renderOffMobSheet();">&gt;250M HQ</button>
+          <button class="btn ${queueFilter==='ready'?'btn-navy':'btn-glass'} btn-sm" onclick="queueFilter='ready';renderOfficer();renderOffMobSheet();">Ready</button>
+        </div>
+        <div style="max-height:38vh;overflow-y:auto;">
+          ${filtered.map(c => {
+            const lt = (c.stageTimes && c.stageTimes[1]) ? fmtDur(c.stageTimes[1]) : '—';
+            return `<div class="q-card ${c.id===selOffId?'selected':''}" onclick="selectMobApplicant('${c.id}')">
+              <div style="display:flex;justify-content:space-between;"><strong style="font-size:13px;">${c.name}</strong><span class="tabular" style="font-size:11px;font-weight:700;color:var(--emerald);">${lt}</span></div>
+              <div class="muted" style="font-size:11.5px;margin:2px 0 6px;">${(c.amount/1e6).toFixed(1)}M · ${c.entity.toUpperCase()} · Stage ${c.stage}/6</div>
+              <span class="badge ${c.badge}"><span class="dot"></span>${c.status[lang]}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+    } else {
+      const sel = getCo(selOffId), stT = sel.stageTimes || { 1: Date.now() };
+      const stgs = [
+        { n:1, t:'1. Receiving (100–124)', done:sel.stage>1 },
+        { n:2, t:'2. KYC Check',           done:sel.kycCleared },
+        { n:3, t:'3. Business & Tech',     done:sel.bizApproved && sel.techApproved },
+        { n:4, t:'4. Committee',           done:sel.committeeApproved },
+        { n:5, t:'5. Contract & LC',       done:sel.lcReleased },
+        { n:6, t:'6. Post-Project',        done:false }
+      ];
+      el.innerHTML = `<div class="mob-sheet-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div>
+            <strong style="font-size:15px;">Review Stage Switcher</strong>
+            <div class="muted" style="font-size:11.5px;">${sel.name}</div>
+          </div>
+          <button class="btn btn-glass btn-sm" onclick="closeOffMobSheet()">Close ✕</button>
+        </div>
+        ${stgs.map(s => {
+          const start = stT[s.n], end = stT[s.n+1] || (sel.stage===s.n ? Date.now() : null);
+          const dur = start ? fmtDur(start, end) : '—';
+          return `<button class="mob-stg-row ${officerStage===s.n?'current':''}" onclick="selectMobStage(${s.n})">
+            <div style="display:flex;align-items:center;gap:9px;">
+              <span class="stage-num" style="margin:0;${s.done?'background:var(--emerald-bright);':''}">${s.done ? '✓' : s.n}</span>
+              <span>${s.t}</span>
+            </div>
+            <span class="badge ${officerStage===s.n?'b-green':'b-blue'} tabular">${dur}</span>
+          </button>`;
+        }).join('')}
+      </div>`;
     }
   }
 
@@ -1124,7 +1275,7 @@
               <div style="display:flex;align-items:center;gap:6px;"><span class="badge ${ver===grp.length?'b-green':'b-blue'}">${ver}/${grp.length}</span><span class="acc-chev">${open?'Collapse ▴':'Expand ▾'}</span></div>
             </div>
             ${open ? `<div class="acc-body" style="overflow-x:auto;">
-              <table class="fin-table" style="text-align:left;">
+              <table class="fin-table doc-check-table" style="text-align:left;">
                 <thead><tr><th style="text-align:left;">Code &amp; Document Type</th><th>Copies</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>
                   ${grp.map(it=>`<tr>
