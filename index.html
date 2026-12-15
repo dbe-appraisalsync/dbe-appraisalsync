@@ -524,7 +524,7 @@
             <section id="app-step3" class="hidden">
               <div class="glass glass-card" style="border:1.5px solid rgba(16,149,80,0.45);">
                 <div class="card-hd">
-                  <div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><h2 id="propTitle">Step 3: Upload Proposal / Feasibility Study [902]</h2><button class="help-q" onclick="openDocHelp('902')">?</button></div>
+                  <div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><h2 id="propTitle">Step 3: Upload Proposal / Feasibility Study [902]</h2><button class="help-q" title="View Proposal / Feasibility Study Requirements [902]" onclick="openDocHelp('902')">?</button></div>
                   <div id="propBadge"></div>
                 </div>
                 <div class="muted" id="propSub" style="margin-bottom:12px;"></div>
@@ -1026,7 +1026,7 @@
   function setItemSt(coId, itemId, st) {
     const co=getCo(coId), cur=co.itemStates[itemId]||{fileMeta:null,copies:2};
     const note = st==='verified'?{en:'Verified by DBE.',am:'ተረጋግጧል።'}:(st==='flagged'?{en:'Returned: Upload corrected file.',am:'ተመልሷል።'}:(st==='requested'?{en:'Verification letter sent.',am:'ደብዳቤ ተልኳል።'}:{en:'Uploaded.',am:'ተልኳል።'}));
-    const reqAt = cur.reqAt || (st === 'requested' ? Date.now() : (co.stageTimes && co.stageTimes[1]) || Date.now());
+    const reqAt = (st === 'requested' && cur.st !== 'requested') ? Date.now() : (cur.reqAt || (co.stageTimes && co.stageTimes[1]) || Date.now());
     const verAt = (st === 'verified' || st === 'flagged') ? Date.now() : null;
     co.itemStates[itemId]={ st, copies:cur.copies||2, note, fileMeta:cur.fileMeta||null, reqAt, upAt:cur.upAt||null, verAt };
     checkCompleteFile(co);
@@ -1054,13 +1054,16 @@
     const start = s.reqAt || s.upAt || (co.stageTimes && co.stageTimes[1]);
     if (!start) return '';
     if (it.st === 'verified' && s.verAt) {
-      return `<div class="tabular muted" style="font-size:10.5px;margin-top:2px;">Cleared in ${fmtDur(start, s.verAt)}</div>`;
+      return `<div class="tabular" style="font-size:10.5px;margin-top:2px;color:#15803d;font-weight:700;">Cleared in ${fmtDur(start, s.verAt)}</div>`;
     }
-    if (it.st === 'requested' || it.st === 'submitted') {
-      return `<div class="tabular" style="font-size:10.5px;margin-top:2px;color:var(--amber);font-weight:700;">Waiting: ${fmtDur(start)}</div>`;
+    if (it.st === 'requested') {
+      return `<div class="tabular doc-live-tick" data-start="${start}" data-prefix="${lang==='am'?'መልስ በመጠበቅ ላይ: ':'⏱ Counting: '}" style="font-size:10.5px;margin-top:2px;color:#b45309;font-weight:800;">${lang==='am'?'መልስ በመጠበቅ ላይ: ':'⏱ Counting: '}${fmtDur(start)}</div>`;
+    }
+    if (it.st === 'submitted') {
+      return `<div class="tabular doc-live-tick" data-start="${start}" data-prefix="${lang==='am'?'በግምገማ ላይ: ':'Waiting: '}" style="font-size:10.5px;margin-top:2px;color:var(--amber);font-weight:700;">${lang==='am'?'በግምገማ ላይ: ':'Waiting: '}${fmtDur(start)}</div>`;
     }
     if (it.st === 'missing') {
-      return `<div class="tabular muted" style="font-size:10.5px;margin-top:2px;">Missing: ${fmtDur(start)}</div>`;
+      return `<div class="tabular muted doc-live-tick" data-start="${start}" data-prefix="${lang==='am'?'የጎደለ: ':'Missing: '}" style="font-size:10.5px;margin-top:2px;">${lang==='am'?'የጎደለ: ':'Missing: '}${fmtDur(start)}</div>`;
     }
     return '';
   }
@@ -1306,7 +1309,7 @@
         const fm = it.fileMeta;
         const cleanTitle = it.name[lang].replace(/^\[[^\]]+\]\s*/, '');
         return `<div class="row-item">
-          <div style="flex:1;min-width:210px;"><strong style="font-size:13px;">${cleanTitle}</strong><button class="help-q" onclick="event.stopPropagation();openDocHelp('${it.id}')">?</button><div class="muted">${it.note[lang]}</div>${fm?`<div style="font-size:11px;color:var(--blue);font-weight:700;">File: ${fm.name}</div>`:''}</div>
+          <div style="flex:1;min-width:210px;"><strong style="font-size:13px;">${cleanTitle}</strong><button class="help-q" title="${lang==='am'?'ሰነዱን ከየት ማግኘት እንደሚቻል መመሪያ እይ':'View Document Guide & Where to Obtain in Ethiopia'}" onclick="event.stopPropagation();openDocHelp('${it.id}')">?</button><div class="muted">${it.note[lang]}</div>${fm?`<div style="font-size:11px;color:var(--blue);font-weight:700;">File: ${fm.name}</div>`:''}</div>
           <div style="display:flex;gap:6px;align-items:center;">${statusBadge(it.st)}${it.st!=='verified'?`<button class="btn ${it.st==='missing'||it.st==='flagged'?'btn-primary':'btn-glass'} btn-sm" onclick="event.stopPropagation();triggerFileUpload('${it.id}')">${fm?'Replace':'Upload'}</button>`:''}</div>
         </div>`;
       }).join('') + `<div class="acc-collapse-foot"><button class="btn btn-glass btn-sm" onclick="openTracks['${gk}']=false;renderAll();">${lang==='am'?'ዝርዝር ዝጋ ▴':'Collapse section ▴'}</button></div></div>` : '';
@@ -1618,10 +1621,10 @@
                     <td style="text-align:center;">${it.copies||2}</td>
                     <td>${statusBadge(it.st)}${docWaitBadge(sel, it)}</td>
                     <td><div style="display:flex;gap:4px;justify-content:flex-end;">
-                      ${it.ext?`<button class="btn btn-glass btn-sm" onclick="openExtVerify('${sel.id}','${it.id}')" title="Verify via SMS, Email Link & QR">QR</button>`:''}
-                      ${sessionFiles[sel.id+'_'+it.id]?`<button class="btn btn-glass btn-sm" onclick="auditAttached('${sel.id}','${it.id}')">AI</button>`:''}
-                      ${it.st!=='verified'?`<button class="btn btn-primary btn-sm" onclick="setItemSt('${sel.id}','${it.id}','verified')">✓</button>`:''}
-                      ${it.st!=='flagged'?`<button class="btn btn-danger btn-sm" onclick="setItemSt('${sel.id}','${it.id}','flagged')">✕</button>`:''}
+                      ${it.ext?`<button class="btn btn-glass btn-sm" onclick="openExtVerify('${sel.id}','${it.id}')" title="${lang==='am'?'በSMS፣ ኢሜይል እና QR ሊንክ ከውጭ መስሪያ ቤት አረጋግጥ':'External Office Verification: Send SMS, Email & QR Link'}">QR</button>`:''}
+                      ${sessionFiles[sel.id+'_'+it.id]?`<button class="btn btn-glass btn-sm" onclick="auditAttached('${sel.id}','${it.id}')" title="${lang==='am'?'በተያያዘው ፋይል ላይ የAI ቅድመ-ፍተሻ አካሂድ':'Run AI Pre-Screen Audit on Attached File'}">AI</button>`:''}
+                      ${it.st!=='verified'?`<button class="btn btn-primary btn-sm" onclick="setItemSt('${sel.id}','${it.id}','verified')" title="${lang==='am'?'ሰነዱ ትክክል መሆኑን አረጋግጥ (Verified)':'Mark Document Verified (Approve)'}">✓</button>`:''}
+                      ${it.st!=='flagged'?`<button class="btn btn-danger btn-sm" onclick="setItemSt('${sel.id}','${it.id}','flagged')" title="${lang==='am'?'ስህተት ወይም የጎደለ መረጃ ምልክት አድርግ (Flag)':'Flag Document / Request Correction from Applicant'}">✕</button>`:''}
                     </div></td>
                   </tr>`).join('')}
                 </tbody>
@@ -1834,33 +1837,87 @@
     return `<svg width="92" height="92" viewBox="0 0 92 92" style="background:#fff;border-radius:10px;border:1px solid rgba(11,37,69,0.16);flex-shrink:0;">${cells}</svg>`;
   }
 
-  function openExtVerify(coId, itemId) {
+  function dispatchExtMsg(coId, itemId, channel, ref) {
+    const c = getCo(coId), it = getItems(c).find(x => x.id === itemId);
+    const gov = matchGovOffice(itemId);
+    const phEl = document.getElementById('extGovPhone');
+    const emEl = document.getElementById('extGovEmail');
+    if (phEl) gov.phone = phEl.value.trim();
+    if (emEl) gov.email = emEl.value.trim();
+    saveGov();
+
+    const alertBox = document.getElementById('extDispatchAlert');
+    const vLink = `https://verify.dbe.et/registry/${ref}?doc=${itemId}`;
+
+    if (channel === 'sms') {
+      if (!gov.phone || gov.phone.toUpperCase() === 'N/A' || gov.phone.replace(/\D/g, '').length < 7) {
+        if (alertBox) {
+          alertBox.classList.remove('hidden');
+          alertBox.innerHTML = `<div style="padding:10px;border-radius:10px;background:rgba(220,38,38,0.12);border:1px solid rgba(220,38,38,0.35);color:#b91c1c;font-weight:700;">Please insert the office's phone number above before dispatching SMS.</div>`;
+        }
+        if (phEl) phEl.focus();
+        return;
+      }
+      setItemSt(coId, itemId, 'requested');
+      openExtVerify(coId, itemId, `SMS Sent to <strong>${gov.phone}</strong> (${gov.office})<br><span class="muted">Message: "DBE Request (${ref}): Verify [${itemId}] for ${c.name}. Link: ${vLink} | Code: ${ref}"</span>`);
+      return;
+    }
+
+    if (!gov.email || gov.email.toUpperCase() === 'N/A' || !gov.email.includes('@')) {
+      if (alertBox) {
+        alertBox.classList.remove('hidden');
+        alertBox.innerHTML = `<div style="padding:10px;border-radius:10px;background:rgba(220,38,38,0.12);border:1px solid rgba(220,38,38,0.35);color:#b91c1c;font-weight:700;">Please insert the office's email address above before sending email.</div>`;
+      }
+      if (emEl) emEl.focus();
+      return;
+    }
+    setItemSt(coId, itemId, 'requested');
+    const sub = encodeURIComponent(`DBE Parallel Verification ${ref} — ${c.name} [${itemId}]`);
+    const mailBody = encodeURIComponent(`Dear ${gov.mgr},\n\nPlease verify document [${itemId}] (${it ? it.name.en : itemId}) for ${c.name} (TIN: ${c.tin}) via secure link:\n${vLink}\nVerification Code: ${ref}\n\nThank you,\nDevelopment Bank of Ethiopia`);
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(gov.email)}&su=${sub}&body=${mailBody}`;
+    openExtVerify(coId, itemId, `Email Verification Sent to <strong>${gov.email}</strong> (${gov.office})<br><span class="muted">Subject: DBE Verification ${ref} · Link &amp; Code attached</span><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;"><a class="btn btn-navy btn-sm" style="text-decoration:none;" href="${gmailUrl}" target="_blank" rel="noopener">Open in Gmail Web ↗</a><button class="btn btn-glass btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${vLink}');toast('Verification link copied!');">Copy Link</button></div>`);
+  }
+
+  function openExtVerify(coId, itemId, confirmMsg) {
     const c = getCo(coId), it = getItems(c).find(x => x.id === itemId);
     if (!it) return;
     const gov = matchGovOffice(itemId);
     const ref = 'DBE-VRF-' + (10000 + ((coId.length * 131 + itemId.charCodeAt(0) * 73) % 89999));
     const vLink = `https://verify.dbe.et/registry/${ref}?doc=${itemId}`;
-    const sub = encodeURIComponent(`DBE Verification ${ref} — ${c.name} [${itemId}]`);
-    const mailBody = encodeURIComponent(`Dear ${gov.mgr},\n\nPlease verify document [${itemId}] (${it.name.en}) for ${c.name} (TIN: ${c.tin}) via secure link:\n${vLink}\n\nThank you,\nDevelopment Bank of Ethiopia`);
+    const s = (c.itemStates && c.itemStates[itemId]) || {};
+    const clkStart = s.reqAt || (c.stageTimes && c.stageTimes[1]) || Date.now();
+    const clkHtml = it.st === 'verified'
+      ? `<span class="badge b-green">Cleared in ${fmtDur(clkStart, s.verAt || Date.now())}</span>`
+      : (it.st === 'requested'
+          ? `<span class="badge b-amber doc-live-tick" data-start="${clkStart}" data-prefix="⏱ Clock Counting: ">⏱ Clock Counting: ${fmtDur(clkStart)}</span>`
+          : `<span class="badge b-blue">Clock starts on dispatch</span>`);
+
     document.getElementById('letterBody').innerHTML = `
       <div class="glass-sub">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <strong>${it.name[lang]}</strong>${statusBadge(it.st)}
+          <strong>${it.name[lang]}</strong>
+          <div style="display:flex;gap:5px;align-items:center;">${statusBadge(it.st)}${clkHtml}</div>
         </div>
         <div><strong>Applicant:</strong> ${c.name} · TIN ${c.tin}</div>
         <div><strong>File on Record:</strong> ${it.fileMeta ? it.fileMeta.name : 'Pending attachment'}</div>
         <div><strong>Issuing Authority:</strong> ${gov.office} (${gov.mgr})</div>
-        <div><strong>SMS / Email Endpoint:</strong> ${gov.phone} · ${gov.email}</div>
+        <div class="grid-2" style="gap:8px;margin-top:8px;">
+          <div><label class="lbl">Office SMS Phone</label><input type="text" id="extGovPhone" value="${(!gov.phone||gov.phone==='N/A')?'':gov.phone}" placeholder="Insert office phone number (+251...)" /></div>
+          <div><label class="lbl">Office Email (Webmail / Gmail / Gov)</label><input type="email" id="extGovEmail" value="${(!gov.email||gov.email==='N/A')?'':gov.email}" placeholder="Insert office email address" /></div>
+        </div>
+      </div>
+      <div id="extDispatchAlert" class="${confirmMsg?'':'hidden'}" style="margin-bottom:10px;">
+        ${confirmMsg ? `<div style="padding:10px 12px;border-radius:12px;background:rgba(16,149,80,0.13);border:1.5px solid rgba(16,149,80,0.45);color:#15803d;font-size:12px;">✓ ${confirmMsg}<div style="margin-top:4px;font-weight:800;">⏱ Turnaround clock is now counting on [${itemId}] for Committee tracking.</div></div>` : ''}
       </div>
       <div class="glass-sub" style="display:flex;gap:12px;align-items:center;border-color:var(--emerald);">
         ${buildQrSvg(ref)}
         <div style="font-size:12px;">
           <strong style="color:var(--emerald);">Auto-SMS &amp; Email Verification Link</strong>
           <div class="muted" style="margin:3px 0;">"DBE Request (${ref}): Verify [${itemId}] for ${c.name}. Open link or scan QR:"</div>
-          <div style="font-family:monospace;font-size:11px;color:var(--blue);word-break:break-all;margin-bottom:6px;">${vLink}</div>
+          <div style="font-family:monospace;font-size:11px;color:var(--blue);word-break:break-all;margin-bottom:8px;">${vLink}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-glass btn-sm" onclick="setItemSt('${c.id}','${it.id}','requested');openExtVerify('${c.id}','${it.id}');toast('SMS Link dispatched to ${gov.phone}')">Dispatch SMS Link</button>
-            <a class="btn btn-navy btn-sm" style="text-decoration:none;" href="mailto:${encodeURIComponent(gov.email)}?subject=${sub}&body=${mailBody}">Email Office</a>
+            <button class="btn btn-primary btn-sm" onclick="dispatchExtMsg('${c.id}','${it.id}','sms','${ref}')" title="Send SMS verification link & code and start turnaround timer">Dispatch SMS Link</button>
+            <button class="btn btn-navy btn-sm" onclick="dispatchExtMsg('${c.id}','${it.id}','email','${ref}')" title="Dispatch verification email (with Gmail Web / Copy options) and start timer">Send Email (Web / Copy)</button>
           </div>
         </div>
       </div>
@@ -1868,8 +1925,8 @@
         <strong>External Authority Portal Response (PIN: 1234)</strong>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;">
           <input type="text" id="extPin" value="1234" style="max-width:90px;padding:5px 8px;" />
-          <button class="btn btn-primary btn-sm" onclick="extQrAct('${c.id}','${it.id}','verified','${ref}',true)">Authority Confirms Authentic ✓</button>
-          <button class="btn btn-danger btn-sm" onclick="extQrAct('${c.id}','${it.id}','flagged','${ref}',true)">Flag Discrepancy ✗</button>
+          <button class="btn btn-primary btn-sm" onclick="extQrAct('${c.id}','${it.id}','verified','${ref}',true)" title="Confirm document authentic and stop turnaround clock">Authority Confirms Authentic ✓</button>
+          <button class="btn btn-danger btn-sm" onclick="extQrAct('${c.id}','${it.id}','flagged','${ref}',true)" title="Flag discrepancy on this document">Flag Discrepancy ✗</button>
         </div>
       </div>`;
     document.getElementById('letterModal').classList.remove('hidden');
@@ -1891,7 +1948,7 @@ Received by: DBE Customer Advisor Desk | ${new Date().toLocaleDateString()}</div
       <div class="glass-sub" style="border-color:var(--emerald);margin-bottom:0;">
         <strong>External Office QR Verification Portal (PIN: 1234)</strong>
         <div style="display:flex;gap:6px;align-items:center;margin:6px 0;"><input type="text" id="extPin" value="1234" style="max-width:100px;padding:4px 8px;" /><span class="muted">Verify or flag external documents:</span></div>
-        ${extItems.map(it=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;border-top:1px solid var(--line);padding-top:5px;margin-top:5px;"><span>${it.name[lang]}</span><div style="display:flex;gap:4px;align-items:center;">${statusBadge(it.st)}<button class="btn btn-glass btn-sm" onclick="openExtVerify('${c.id}','${it.id}')">SMS/QR</button><button class="btn btn-primary btn-sm" onclick="extQrAct('${c.id}','${it.id}','verified','${ref}',false)">✓</button><button class="btn btn-danger btn-sm" onclick="extQrAct('${c.id}','${it.id}','flagged','${ref}',false)">✕</button></div></div>`).join('')}
+        ${extItems.map(it=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;border-top:1px solid var(--line);padding-top:5px;margin-top:5px;"><span>${it.name[lang]}</span><div style="display:flex;gap:4px;align-items:center;">${statusBadge(it.st)}<button class="btn btn-glass btn-sm" title="Send SMS, Email & QR Link" onclick="openExtVerify('${c.id}','${it.id}')">SMS/QR</button><button class="btn btn-primary btn-sm" title="Confirm Authentic (Verified)" onclick="extQrAct('${c.id}','${it.id}','verified','${ref}',false)">✓</button><button class="btn btn-danger btn-sm" title="Flag Discrepancy" onclick="extQrAct('${c.id}','${it.id}','flagged','${ref}',false)">✕</button></div></div>`).join('')}
       </div>`;
     document.getElementById('letterModal').classList.remove('hidden');
   }
@@ -2355,6 +2412,305 @@ Received by: DBE Customer Advisor Desk | ${new Date().toLocaleDateString()}</div
     const viewingAudit = (aiOut && !aiOut.classList.contains('hidden')) || (aiTxt && aiTxt.value.trim().length > 0);
     if (!editing && !viewingAudit) renderOfficer();
   }, 5000);
+  setInterval(() => {
+    document.querySelectorAll('.doc-live-tick[data-start]').forEach(el => {
+      const st = Number(el.dataset.start);
+      if (st > 0) el.textContent = (el.dataset.prefix || '') + fmtDur(st);
+    });
+  }, 1000);
+
+  const AM_DICT = {
+    'Menu & Settings':'ማውጫ እና ቅንብሮች',
+    'Language / ቋንቋ':'ቋንቋ / Language',
+    'Display Layout':'የስክሪን አቀማመጥ',
+    'Desktop':'ዴስክቶፕ',
+    'Mobile App':'ሞባይል መተግበሪያ',
+    'Appearance':'ገጽታ',
+    'Light':'ብርሃን',
+    'Dark':'ጨለማ',
+    'Reset Workspace Data':'የስራ ቦታ መረጃ ዳግም አስጀምር',
+    'Attached Fayda Credential':'የተያያዘ የፋይዳ መታወቂያ',
+    'Sign Out (Add / Switch Company)':'ውጣ (ድርጅት ቀይር / ጨምር)',
+    'Delete Account':'መለያ ሰርዝ',
+    'Applicant Guide':'የአመልካች መመሪያ',
+    'Officer Operations Guide':'የባንክ ኦፊሰር መመሪያ',
+
+    'DBE Officer 6-Stage Reviewer (Receiving Codes 100–124)':'የልማት ባንክ ባለሙያ ባለ 6-ደረጃ ግምገማ (ኮድ 100–124)',
+    'District & Head Office Staff':'የዲስትሪክት እና የዋና መ/ቤት ባለሙያ',
+    '12-Wk Pilot Scope':'የ12-ሳምንት ሙከራ ወሰን',
+    'Lease · 1 Dist':'ሊዝ · 1 ዲስትሪክት',
+    'Click to filter Lease files →':'የሊዝ ፋይሎችን ለመለየት ይጫኑ →',
+    'Complete → Decision':'ሙሉ ፋይል → ውሳኔ',
+    'Wk 1–2':'ሳምንት 1–2',
+    'Baseline · Click to view →':'መነሻ · ለማየት ይጫኑ →',
+    'Baseline measured in pilot':'መነሻ በሙከራው ይለካል',
+    '1st-Submit Complete':'በ1ኛ አቀራረብ ሙሉ',
+    'Click to inspect applications →':'ማመልከቻዎችን ለማየት ይጫኑ →',
+    '12-Wk Pilot Telemetry':'የ12-ሳምንት ሙከራ መለኪያዎች',
+    'Bottlenecks ↗':'መዘግየቶች ↗',
+    '4 KAMA Measures & Office Wait':'4 የKAMA መለኪያዎች እና የቢሮ ቆይታ',
+
+    'Queue':'የማመልከቻ ሰልፍ',
+    'All':'ሁሉም',
+    '≤250M':'≤250ሚ',
+    '>250M HQ':'>250ሚ ዋና',
+    'Ready':'ዝግጁ',
+    'Pilot: Lease':'ሙከራ: ሊዝ',
+    'District (≤250M)':'ዲስትሪክት (≤250ሚ)',
+    'Head Office (>250M)':'ዋና መ/ቤት (>250ሚ)',
+    '1. Receiving (100–124)':'1. ቅበላ (100–124)',
+    '2. KYC Check':'2. KYC ማረጋገጫ',
+    '3. Business & Tech':'3. ቢዝነስ እና ቴክኒክ',
+    '4. Committee':'4. ኮሚቴ',
+    '5. Contract & LC':'5. ውል እና LC',
+    '6. Post-Project':'6. ድህረ-ፕሮጀክት',
+
+    'Stage 1: Customer Advisor Desk Receiving Format (Codes 100–124)':'ደረጃ 1፡ የደንበኞች አገልግሎት ቅበላ ቅጽ (ኮድ 100–124)',
+    'Parallel Letters & Receiving Receipt':'የትይዩ ማረጋገጫ ደብዳቤዎች እና ደረሰኝ',
+    'Request Missing / Update':'የጎደለ / ማስተካከያ ጠይቅ',
+    'Grouped Document Checklist (Click any group to expand/collapse)':'በቡድን የተከፋፈለ የሰነድ ዝርዝር (ለመክፈት/ለመዝጋት ይጫኑ)',
+    'Expand All ▾':'ሁሉንም ክፈት ▾',
+    'Collapse All ▴':'ሁሉንም ዝጋ ▴',
+    'Expand ▾':'ዝርዝር ▾',
+    'Collapse ▴':'ዝጋ ▴',
+    'Collapse section ▴':'ክፍሉን ዝጋ ▴',
+    '1. Application, Training & Licenses':'1. ማመልከቻ፣ ስልጠና እና ፍቃዶች',
+    '2. Entity, Land/Karta & Engineering':'2. የድርጅት፣ መሬት/ካርታ እና ምህንድስና',
+    '3. Proformas, Utilities, EIA & Study':'3. ፕሮፎርማ፣ መብራት/ውሃ፣ EIA እና ጥናት',
+    '4. Financial History, Equity & Management':'4. የፋይናንስ ታሪክ፣ መዋጮ እና አመራር',
+    'Code & Document Type':'ኮድ እና የሰነድ ዓይነት',
+    'Copies':'ቅጂ',
+    'Status':'ሁኔታ',
+    'Actions':'እርምጃዎች',
+    'Proposal / Feasibility AI Pre-Screen Audit [902]':'የፕሮፖዛል / አዋጭነት ጥናት AI ቅድመ-ፍተሻ [902]',
+    'Read Full Proposal':'ሙሉ ጥናቱን አንብብ',
+    'Open PDF ↗':'PDF ክፈት ↗',
+    'Optional: Branch Walk-In Upload / Quick Check':'አማራጭ፡ በቅርንጫፍ የቀረበ ፋይል መጫኛ',
+    '2.5M Valid':'2.5ሚ ትክክለኛ',
+    'Used / >30% Adv':'ያገለገለ / >30% ቅድመ',
+    'Short Lease':'አጭር ኪራይ',
+    '>10M EMI':'>10ሚ EMI',
+    'Run / Refresh AI Audit':'AI ፍተሻ አካሂድ / አድስ',
+    'Run 5-Case Benchmark':'5-ሁኔታ መለኪያ ሞክር',
+    'Pass to Stage 2: KYC →':'ወደ ደረጃ 2 (KYC) አሳልፍ →',
+    'DBE AI Audit (Advisory Only)':'የልማት ባንክ AI ፍተሻ (ለአማካሪነት ብቻ)',
+    'Send Audit Result to Applicant Inbox':'የፍተሻ ውጤቱን ለአመልካች ሳጥን ላክ',
+
+    'Stage 2: KYC & >=5% Shareholders Check':'ደረጃ 2፡ KYC እና ≥5% ባለድርሻዎች ማረጋገጫ',
+    'Fayda eKYC':'የፋይዳ eKYC',
+    'Licenses & TIN':'ፍቃዶች እና TIN',
+    '>=5% Shareholders & Credit [702]':'≥5% ባለድርሻዎች እና የብድር ታሪክ [702]',
+    'Collateral Registry & Track Record':'የዋስትና መዝገብ እና የስራ ታሪክ',
+    'Domestic & foreign bank reference check.':'የሀገር ውስጥ እና የውጭ ባንክ የብድር ማረጋገጫ።',
+    'Clear KYC & Advance to Stage 3 →':'KYC አጽድቅ እና ወደ ደረጃ 3 ቀጥል →',
+
+    'Stage 3: Business Team 5-Year Model + Technical Team Specs':'ደረጃ 3፡ የቢዝነስ ቡድን የ5-ዓመት ሞዴል + የቴክኒክ ቡድን ፍተሻ',
+    'Business Team · 5-Yr Financial Workbench':'የቢዝነስ ቡድን · ባለ 5-ዓመት የፋይናንስ ሞዴል',
+    'Auto-Extracted from PDF ✓':'ከPDF በራስ-ሰር የተወሰደ ✓',
+    'Baseline Estimates · Run AI Audit on PDF to Sync':'መነሻ ግምት · ከPDF ለማመሳሰል AI ፍተሻ ያሂዱ',
+    'Export CSV':'CSV አውርድ',
+    'Full-Cap Rev/Yr':'ሙሉ አቅም ገቢ/ዓመት',
+    'Opex (%)':'የሥራ ወጪ (%)',
+    'Rate (%)':'ወለድ (%)',
+    'Term (Yrs)':'ጊዜ (ዓመት)',
+    'NPV (12%)':'NPV (12%)',
+    'IRR':'IRR',
+    'DSCR / Payback':'DSCR / መመለሻ ጊዜ',
+    'P&L':'ትርፍና ኪሳራ',
+    'Cash Flow':'የገንዘብ ፍሰት',
+    'Repayment':'የብድር ክፍያ',
+    'Sales Revenue':'የሽያጭ ገቢ',
+    'Operating Costs':'የሥራ ማስኬጃ ወጪ',
+    'EBITDA':'EBITDA',
+    'Depreciation & Interest':'እርጅና እና ወለድ',
+    'Tax (30%)':'ግብር (30%)',
+    'Net Profit':'የተጣራ ትርፍ',
+    'CADS':'ለብድር ክፍያ የሚተርፍ (CADS)',
+    'Debt Service':'የዓመቱ ብድር ክፍያ',
+    'Net Surplus':'የተጣራ ትርፍ ፍሰት',
+    'Opening':'መነሻ ቀሪ',
+    'Principal':'ዋና ገንዘብ',
+    'Interest':'ወለድ',
+    'Ending':'መጨረሻ ቀሪ',
+    'Business Team Comment (Sent Anonymously as "DBE Business Appraisal Team")':'የቢዝነስ ቡድን አስተያየት (በ«DBE Business Appraisal Team» ስም ይላካል)',
+    'Send Comment to Applicant':'አስተያየት ለአመልካች ላክ',
+    'View Applicant Proposal [902]':'የአመልካች ጥናት እይ [902]',
+    'Technical Team · Automated Proforma & Engineering Check':'የቴክኒክ ቡድን · አውቶማቲክ ፕሮፎርማ እና ምህንድስና ፍተሻ',
+    'Technical Team Comment (Sent Anonymously as "DBE Technical Appraisal Team")':'የቴክኒክ ቡድን አስተያየት (በ«DBE Technical Appraisal Team» ስም ይላካል)',
+    'View Proforma [501]':'ፕሮፎርማ እይ [501]',
+    'View Study [902]':'ጥናት እይ [902]',
+    'Forward to Committee →':'ወደ ብድር ኮሚቴ አስተላልፍ →',
+
+    'Appraisal Standards Held (Credit Committee Check)':'የግምገማ መስፈርቶች መጠበቃቸውን ማረጋገጫ (የኮሚቴ ፍተሻ)',
+    'Verify All 5 Standards ✓':'ሁሉንም 5 መስፈርቶች አረጋግጥ ✓',
+    'Fayda eKYC & ≥5% Shareholder Credit History [702] Verified':'የፋይዳ eKYC እና ≥5% ባለድርሻዎች የብድር ታሪክ [702] ተረጋግጧል',
+    'External Offices (Land / Permit / Utilities / EIA) Cleared':'የውጭ መስሪያ ቤቶች (መሬት / ፈቃድ / መብራት-ውሃ / EIA) ተረጋግጧል',
+    '5-Yr Financial Viability (NPV > 0, IRR, DSCR ≥ 1.25x) Held':'የ5-ዓመት የፋይናንስ አዋጭነት (NPV > 0, IRR, DSCR ≥ 1.25x) ተሟልቷል',
+    'Technical Proforma (LC Only, ≤30% Adv, 380V/50Hz) Held':'የቴክኒክ ፕሮፎርማ (LC ብቻ፣ ≤30% ቅድመ ክፍያ፣ 380V/50Hz) ተሟልቷል',
+    'Feasibility / Business Plan Standards Verified [902]':'የአዋጭነት ጥናት / ቢዝነስ ፕላን ደረጃው ተረጋግጧል [902]',
+    'Credit Committee Resolution, Conditions & Comments (Sent Anonymously as "DBE Credit Committee")':'የብድር ኮሚቴ ውሳኔ እና ቅድመ-ሁኔታዎች (በ«DBE Credit Committee» ስም ይላካል)',
+    'Committee: Approve & Notify Applicant':'ኮሚቴ፡ አጽድቅ እና አሳውቅ',
+    'Defer & Forward Comment':'አዘግይ እና አስተያየት ላክ',
+    'Committee: Decline & Notify':'ኮሚቴ፡ ውድቅ አድርግ እና አሳውቅ',
+    'Read Proposal / Study [902]':'ጥናቱን አንብብ [902]',
+    'Open Original PDF ↗':'ዋናውን PDF ክፈት ↗',
+
+    'Verify VAT':'VAT አረጋግጥ',
+    '✓ Verified':'✓ ተረጋግጧል',
+    'Hold Equity':'መዋጮ ያዝ',
+    '✓ Held':'✓ ተይዟል',
+    'Release LC →':'LC ልቀቅ →',
+    '✓ Released':'✓ ተለቋል',
+    '1. VAT Cert (Before Contract Signing)':'1. የVAT ሰርተፊኬት (ከውል በፊት)',
+    'Stage 6: Post-Project Implementation':'ደረጃ 6፡ ድህረ-ፕሮጀክት ክትትል',
+    '1. Dry Port Arrival':'1. የደረቅ ወደብ መድረስ',
+    '2. Installation':'2. ተከላ እና ፍተሻ',
+    '3. Repayment Tracking':'3. የብድር አመላለስ ክትትል',
+
+    'Step 1: Application Form →':'ደረጃ 1፡ የማመልከቻ ቅጽ →',
+    'DBE Verified':'በባንኩ የተረጋገጠ',
+    'Budget & Routing':'በጀት እና አቅጣጫ',
+    'Fayda Identity':'የፋይዳ መታወቂያ',
+    'Verified ✓':'ተረጋግጧል ✓',
+    'Current Stage':'አሁን ያለበት ደረጃ',
+    'Guided Application Steps':'የማመልከቻ ደረጃዎች',
+    'Step 1 · Loan Application Form':'ደረጃ 1 · የብድር / ሊዝ ማመልከቻ ቅጽ',
+    'Step 2 · Required Documents (Codes 100–124)':'ደረጃ 2 · አስፈላጊ ሰነዶች (ኮድ 100–124)',
+    'Step 3 · Proposal / Feasibility & Submit':'ደረጃ 3 · ጥናት እና ማመልከቻ መላክ',
+    'Open →':'ክፈት →',
+    'Attached Fayda eKYC Receipt':'የተያያዘ የፋይዳ eKYC ደረሰኝ',
+    'Verified':'ተረጋግጧል',
+    'Real DBE Routing & Equity':'የልማት ባንክ መመሪያ እና መዋጮ',
+    'Minimum 2M ETB · ≤250M handled at District, >250M at Head Office.':'ዝቅተኛ 2 ሚሊዮን ብር · ≤250ሚ በዲስትሪክት፣ >250ሚ በዋና መ/ቤት።',
+    'Step 1: Loan Application Form (Customer Advisor Desk + Lease Req #1)':'ደረጃ 1፡ የብድር / ሊዝ ማመልከቻ ቅጽ',
+    'Legal Entity Type':'የድርጅቱ ሕጋዊ ዓይነት',
+    'Contact Person':'ተጠሪ ሰው',
+    'Telephone':'ስልክ ቁጥር',
+    'Financing Product':'የፋይናንስ ዓይነት',
+    'New or Expansion? (ማስፋፊያ / አዲስ)':'አዲስ ወይስ ማስፋፊያ?',
+    'Project Sector':'የፕሮጀክት ዘርፍ',
+    'Planned Business Activity (ሊሠሩት ያሰቡት ሥራ)':'ሊሠሩት ያሰቡት ሥራ',
+    'Workplace / Factory Address (የመስሪያ ቦታ አድራሻ)':'የመስሪያ ቦታ አድራሻ',
+    'Capital Goods Type & Qty (ዓይነትና ብዛት)':'የማሽን ዓይነት እና ብዛት',
+    'Requested Lease/Loan (ETB · Min 2M)':'የተጠየቀው ገንዘብ (ብር · ዝቅተኛ 2ሚ)',
+    'TIN Number':'የTIN ቁጥር',
+    'Reg / Investment Cert No.':'የምዝገባ / ኢንቨስትመንት ቁጥር',
+    'Marital Status (Sole Prop)':'የጋብቻ ሁኔታ (ለግለሰብ)',
+    '>=5% Shareholders & TINs (if PLC)':'≥5% ባለድርሻዎች እና TIN (ለPLC)',
+    'Save & Continue to Step 2 (Codes 100–124) →':'አስቀምጥና ወደ ደረጃ 2 ቀጥል →',
+    'Step 2: Required Documents (Official DBE Codes 100–124)':'ደረጃ 2፡ አስፈላጊ ሰነዶች (ኮድ 100–124)',
+    'Next: Step 3 (Proposal) →':'ቀጣይ፡ ደረጃ 3 (ጥናት) →',
+    'Upload':'ጫን',
+    'Replace':'ቀይር',
+    'Upload Proposal / Study':'ጥናት / ፕሮፖዛል ጫን',
+    'Replace Proposal':'ጥናቱን ቀይር',
+    'No proposal attached yet':'እስካሁን ጥናት አልተጫነም',
+    'Submit Complete Application to DBE':'ሙሉ ማመልከቻውን ለልማት ባንክ ላክ',
+    'DBE Feedback & Credit Committee Decisions':'የልማት ባንክ መልስ እና የብድር ኮሚቴ ውሳኔዎች',
+    'Revise Proposal →':'ጥናቱን አሻሽል →',
+    'No messages from DBE yet':'እስካሁን ከባንኩ የተላከ መልዕክት የለም',
+    '12-Week Pilot Telemetry (4 KAMA Measures)':'የ12-ሳምንት ሙከራ መለኪያዎች (4 የKAMA መስፈርቶች)',
+    'Close ✕':'ዝጋ ✕',
+    '← Back':'← ተመለስ'
+  };
+
+  function translateAmStr(raw) {
+    if (!raw) return null;
+    const t = raw.trim();
+    if (!t) return null;
+    if (AM_DICT[t]) return AM_DICT[t];
+
+    let s = t;
+    let changed = false;
+    const reps = [
+      [/^External Gov Contacts\s*\((\d+)\)$/, 'የውጭ መንግስት መስሪያ ቤቶች ($1)'],
+      [/^Switch Active Enterprise\s*\((\d+)\)$/, 'ድርጅት ቀይር ($1)'],
+      [/^Waiting:\s*(.+)$/, 'በመጠባበቅ ላይ: $1'],
+      [/^Missing:\s*(.+)$/, 'የጎደለ: $1'],
+      [/^Cleared in\s*(.+)$/, 'በ $1 ተረጋግጧል'],
+      [/^(\d+\/\d+)\s*verified$/, '$1 ተረጋግጧል'],
+      [/^(\d+)\s*pending$/, '$1 ይቀራል'],
+      [/^(\d+\/\d+)\s*·\s*Click to inspect →$/, '$1 · ለማየት ይጫኑ →'],
+      [/^(\d+)\s*decided\s*·\s*Click to view →$/, '$1 ተወስኗል · ለማየት ይጫኑ →'],
+      [/^Baseline\s*·\s*Click to view →$/, 'መነሻ · ለማየት ይጫኑ →'],
+      [/^Stage\s*(\d+)\/6$/, 'ደረጃ $1/6'],
+      [/^Applications\s*·\s*(.+)$/, 'ማመልከቻዎች · $1'],
+      [/^Review\s*·\s*Stage\s*(\d+)\/6\s*▾$/, 'ግምገማ · ደረጃ $1/6 ▾'],
+      [/^Approve Business\s*\(([^)]+)\)$/, 'ቢዝነስ አጽድቅ ($1)'],
+      [/^✓ Business Approved\s*\(([^)]+)\)$/, '✓ ቢዝነስ ጸድቋል ($1)'],
+      [/^Approve Technical\s*\(([^)]+)\)$/, 'ቴክኒክ አጽድቅ ($1)'],
+      [/^✓ Technical Approved\s*\(([^)]+)\)$/, '✓ ቴክኒክ ጸድቋል ($1)'],
+      [/^Stage 4:\s*Credit Committee\s*\(([^)]+)\)$/, 'ደረጃ 4፡ የብድር ኮሚቴ ($1)'],
+      [/^Loaded automatically from Applicant Step 3 submission:/, 'ከአመልካች ደረጃ 3 በራስ-ሰር የተጫነ:'],
+      [/^Auto-Synced to Stage 3 Financial Model:/, 'ወደ ደረጃ 3 ፋይናንስ ሞዴል የተላከ:'],
+      [/^Waiting for Applicant to upload Proposal\/Study PDF in Step 3.*$/, 'አመልካች በደረጃ 3 ጥናት PDF እስኪጭን በመጠበቅ ላይ...']
+    ];
+    for (const [re, out] of reps) {
+      if (re.test(s)) { s = s.replace(re, out); changed = true; }
+    }
+    if (/Stage\s*\d+\/6/.test(s)) { s = s.replace(/Stage\s*(\d+)\/6/g, 'ደረጃ $1/6'); changed = true; }
+    if (/Elapsed:/.test(s)) { s = s.replace(/Elapsed:/g, 'የፈጀው ጊዜ:'); changed = true; }
+    if (/Contact:/.test(s) && /Equip & Qty:/.test(s)) {
+      s = s.replace(/Contact:/g, 'ተጠሪ:').replace(/Equip & Qty:/g, 'ማሽን/ብዛት:').replace(/Entity:/g, 'ዓይነት:');
+      changed = true;
+    }
+    if (/Business:/.test(s) && /Technical:/.test(s)) {
+      s = s.replace(/Business:/g, 'ቢዝነስ:').replace(/Technical:/g, 'ቴክኒክ:').replace(/Pending/g, 'በሂደት ላይ').replace(/Approved/g, 'ጸድቋል');
+      changed = true;
+    }
+    if (/Outlay\s*\(/.test(s)) { s = s.replace(/Outlay/g, 'ጠቅላላ ወጪ').replace(/Eq/g, 'መዋጮ'); changed = true; }
+    return changed ? s : null;
+  }
+
+  function applyI18n() {
+    const roots = ['appContainer','drawerMask','editProfModal','faydaModal','docHelpModal','letterModal','fbModal','guideModal']
+      .map(id => document.getElementById(id)).filter(Boolean);
+    roots.forEach(root => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      let node;
+      while ((node = walker.nextNode())) {
+        const p = node.parentElement;
+        if (!p || ['SCRIPT','STYLE','TEXTAREA'].includes(p.tagName)) continue;
+        if (p.closest('#officerQueueList .q-card strong') || p.closest('#revTitle')) continue;
+        if (node._enVal === undefined) node._enVal = node.nodeValue;
+        if (lang === 'en') {
+          if (node.nodeValue !== node._enVal) node.nodeValue = node._enVal;
+        } else {
+          const lead = (node._enVal.match(/^\s*/) || [''])[0];
+          const trail = (node._enVal.match(/\s*$/) || [''])[0];
+          const tr = translateAmStr(node._enVal);
+          if (tr) node.nodeValue = lead + tr + trail;
+        }
+      }
+      root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+        if (el._enPh === undefined) el._enPh = el.getAttribute('placeholder') || '';
+        if (lang === 'en') el.setAttribute('placeholder', el._enPh);
+        else {
+          const phMap = {
+            'Paste proposal or upload PDF above...':'ጥናቱን ይለጥፉ ወይም ከላይ PDF ይጫኑ...',
+            "Applicant's uploaded Proposal / Feasibility Study text appears here automatically...":'የአመልካቹ የጥናት ጽሁፍ እዚህ በራስ-ሰር ይታያል...',
+            'Enter financial viability remarks, DSCR/equity notes, or revision request...':'የፋይናንስ አስተያየት ወይም የማስተካከያ ጥያቄ ያስገቡ...',
+            'Enter machinery spec, proforma LC/advance, layout, 380V, or engineering comments...':'የማሽነሪ፣ ፕሮፎርማ LC/ቅድመ ክፍያ ወይም የምህንድስና አስተያየት ያስገቡ...',
+            'Enter approval conditions (e.g. VAT [207] & 20% equity deposit before LC), deferral remarks, or decline justification...':'የኮሚቴ ውሳኔ ቅድመ-ሁኔታዎችን ወይም አስተያየት ያስገቡ...'
+          };
+          if (phMap[el._enPh]) el.setAttribute('placeholder', phMap[el._enPh]);
+        }
+      });
+    });
+  }
+
+  ['renderAll','renderOfficer','runAI','runBenchmark','openGuide','openPilotMetrics','openPilotSubView','openOfficeSource','openKpiHelp','openDocHelp','openExtVerify','generateLetters','openOfficeDirectory','openFbModal','openAppStageInfo','renderOffMobSheet'].forEach(fn => {
+    if (typeof window[fn] === 'function' && !window[fn]._i18nWrapped) {
+      const orig = window[fn];
+      window[fn] = function () {
+        const res = orig.apply(this, arguments);
+        applyI18n();
+        return res;
+      };
+      window[fn]._i18nWrapped = true;
+    }
+  });
+
   renderAll();
 </script>
 </body>
