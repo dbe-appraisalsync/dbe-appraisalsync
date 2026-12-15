@@ -372,9 +372,8 @@
               <div style="margin-top:6px;" id="pmFaydaBadge"></div>
             </div>
             <div id="pmProjectSwitchWrap" style="padding:6px 10px 8px; border-bottom:1px solid var(--line); margin-bottom:6px;"></div>
-            <button class="pm-item" onclick="openEditProfile()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Edit Profile</span></button>
             <button class="pm-item" id="pmFaydaRow" onclick="openFaydaCard()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Attached Fayda Credential</span></button>
-            <button class="pm-item" onclick="switchRole(role==='applicant'?'officer':'applicant'); closeProfileMenu();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/></svg><span id="pmSwitchTxt">Switch to DBE Officer</span></button>
+            <button class="pm-item" id="pmSwitchBtn" onclick="toggleRoleFromMenu(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/></svg><span id="pmSwitchTxt">Switch to DBE Officer</span></button>
             <button class="pm-item" onclick="signOut()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Sign Out (Add / Switch Company)</span></button>
             <button class="pm-item danger" id="pmDeleteRow" onclick="confirmDeleteAccount()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg><span>Delete Account</span></button>
           </div>
@@ -552,10 +551,10 @@
           <!-- ==================== DBE OFFICER WORKSPACE (25% QUEUE / 75% 6-STAGE REVIEWER) ==================== -->
           <section id="view-officer" class="hidden">
             <div class="grid-4">
-              <div class="glass kpi"><div><div class="muted">Field Avg Approval</div><div class="kpi-v tabular">~30 Days</div><div class="kpi-s">Target: &lt;12d (Pilot Baseline TBD)</div></div><div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div></div>
-              <div class="glass kpi"><div><div class="muted">Authority Routing</div><div class="kpi-v tabular">250M</div><div class="kpi-s">≤250M District · &gt;250M HQ</div></div><div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg></div></div>
-              <div class="glass kpi"><div><div class="muted">Specialist Teams</div><div class="kpi-v tabular">Dual</div><div class="kpi-s">Business + Technical</div></div><div class="kpi-ico" style="background:rgba(37,99,235,0.14);color:var(--blue);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div></div>
-              <div class="glass kpi"><div><div class="muted">Appraisal Quality</div><div class="kpi-v tabular">100%</div><div class="kpi-s">Committee Verified</div></div><div class="kpi-ico" style="background:rgba(189,132,52,0.16);color:var(--gold);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div></div>
+              <div class="glass kpi" onclick="filterQueue('pilot');toast('Filtered Queue: Capital Goods Lease (Pilot Scope)');" style="cursor:pointer;"><div><div class="muted">12-Wk Pilot Scope <button class="help-q" onclick="event.stopPropagation();openKpiHelp('scope');">?</button></div><div class="kpi-v tabular" style="font-size:16px;">Lease · 1 Dist</div><div class="kpi-s">Click to filter Lease files →</div></div><div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg></div></div>
+              <div class="glass kpi" onclick="openPilotSubView('decision')" style="cursor:pointer;"><div><div class="muted">Complete → Decision <button class="help-q" onclick="event.stopPropagation();openKpiHelp('decision');">?</button></div><div class="kpi-v tabular" id="kpiDecTime" style="font-size:17px;">Wk 1–2</div><div class="kpi-s" id="kpiDecSub">Click to view source files →</div></div><div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div></div>
+              <div class="glass kpi" onclick="openPilotSubView('first')" style="cursor:pointer;"><div><div class="muted">1st-Submit Complete <button class="help-q" onclick="event.stopPropagation();openKpiHelp('first');">?</button></div><div class="kpi-v tabular" id="kpiFirstPct">0%</div><div class="kpi-s" id="kpiFirstSub">Click to inspect applications →</div></div><div class="kpi-ico" style="background:rgba(37,99,235,0.14);color:var(--blue);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div></div>
+              <div class="glass kpi" onclick="openPilotMetrics()" style="cursor:pointer;border:1.5px solid rgba(16,149,80,0.4);"><div><div class="muted">12-Wk Pilot Telemetry <button class="help-q" onclick="event.stopPropagation();openKpiHelp('telemetry');">?</button></div><div class="kpi-v tabular" id="kpiStdPct" style="font-size:16px;">Bottlenecks ↗</div><div class="kpi-s">4 KAMA Measures &amp; Office Wait</div></div><div class="kpi-ico" style="background:rgba(189,132,52,0.16);color:var(--gold);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div></div>
             </div>
 
             <div class="officer-split">
@@ -569,6 +568,7 @@
                   <button class="btn btn-glass btn-sm" onclick="filterQueue('district')">≤250M</button>
                   <button class="btn btn-glass btn-sm" onclick="filterQueue('hq')">&gt;250M HQ</button>
                   <button class="btn btn-glass btn-sm" onclick="filterQueue('ready')">Ready</button>
+                  <button class="btn btn-glass btn-sm" onclick="filterQueue('pilot')" style="border-color:rgba(16,149,80,0.5);color:var(--emerald);">Pilot: Lease</button>
                 </div>
                 <div id="officerQueueList" style="max-height:600px; overflow-y:auto;"></div>
               </div>
@@ -980,6 +980,8 @@
       } catch {}
     }
 
+    co.itemStates[itemId].upAt = Date.now();
+    checkCompleteFile(co);
     logEv(co, `Uploaded [${itemId}] ${f.name}`);
     persist();
     renderAll();
@@ -1012,11 +1014,275 @@
     const m = { verified:{c:'b-green',en:'Verified',am:'ተረጋግጧል'}, submitted:{c:'b-blue',en:'In Review',am:'በግምገማ'}, requested:{c:'b-amber',en:'Letter Sent',am:'ደብዳቤ ተልኳል'}, flagged:{c:'b-red',en:'Action Needed',am:'ማስተካከያ'}, missing:{c:'b-red',en:'Missing',am:'የጎደለ'} }[st] || {c:'b-red',en:'Missing',am:'የጎደለ'};
     return `<span class="badge ${m.c}"><span class="dot"></span>${m[lang]}</span>`;
   }
+  function checkCompleteFile(co) {
+    const items = getItems(co);
+    const missing = items.filter(x => x.st === 'missing').length;
+    if (missing === 0 && !co.completeFileAt) {
+      co.completeFileAt = Date.now();
+      logEv(co, 'Complete file reached (all required docs on file)');
+    }
+  }
+
   function setItemSt(coId, itemId, st) {
     const co=getCo(coId), cur=co.itemStates[itemId]||{fileMeta:null,copies:2};
     const note = st==='verified'?{en:'Verified by DBE.',am:'ተረጋግጧል።'}:(st==='flagged'?{en:'Returned: Upload corrected file.',am:'ተመልሷል።'}:(st==='requested'?{en:'Verification letter sent.',am:'ደብዳቤ ተልኳል።'}:{en:'Uploaded.',am:'ተልኳል።'}));
-    co.itemStates[itemId]={ st, copies:cur.copies||2, note, fileMeta:cur.fileMeta||null };
+    const reqAt = cur.reqAt || (st === 'requested' ? Date.now() : (co.stageTimes && co.stageTimes[1]) || Date.now());
+    const verAt = (st === 'verified' || st === 'flagged') ? Date.now() : null;
+    co.itemStates[itemId]={ st, copies:cur.copies||2, note, fileMeta:cur.fileMeta||null, reqAt, upAt:cur.upAt||null, verAt };
+    checkCompleteFile(co);
     logEv(co, `[${itemId}] marked ${st}`); persist(); renderAll();
+  }
+
+  function docOfficeGroup(itemId) {
+    const m = {
+      '301':'Land Admin / DARS', '302':'Land Admin Bureau',
+      '401':'Municipal Construction', '409':'Municipal Construction',
+      '601':'EEU (Electric Utility)', '602':'Water Authority',
+      '901':'EPA (Environmental)', '902':'Feasibility Study [902]',
+      '202':'Trade Bureau (MoTRI)', '203':'Trade Bureau (MoTRI)', 'EXP':'Trade Bureau (MoTRI)',
+      '201':'EIC (Investment)', '208':'EIC (Work Permit)',
+      '204':'Ministry of Revenues', '205':'Ministry of Revenues', '207':'Ministry of Revenues', '704':'Ministry of Revenues',
+      '111':'DARS (Auth Office)', '206':'Civil Status / Vital', '209':'Civil Status / Vital',
+      '702':'NBE Credit Bureau', '210':'Ministry of Mines', '904':'Ministry of Mines',
+      '121':'Agri / Soil & Met Lab', '124':'Water & Energy Permit', '903':'Hydrology Study'
+    };
+    return m[itemId] || 'Applicant / Internal';
+  }
+
+  function docWaitBadge(co, it) {
+    const s = (co.itemStates && co.itemStates[it.id]) || {};
+    const start = s.reqAt || s.upAt || (co.stageTimes && co.stageTimes[1]);
+    if (!start) return '';
+    if (it.st === 'verified' && s.verAt) {
+      return `<div class="tabular muted" style="font-size:10.5px;margin-top:2px;">Cleared in ${fmtDur(start, s.verAt)}</div>`;
+    }
+    if (it.st === 'requested' || it.st === 'submitted') {
+      return `<div class="tabular" style="font-size:10.5px;margin-top:2px;color:var(--amber);font-weight:700;">Waiting: ${fmtDur(start)}</div>`;
+    }
+    if (it.st === 'missing') {
+      return `<div class="tabular muted" style="font-size:10.5px;margin-top:2px;">Missing: ${fmtDur(start)}</div>`;
+    }
+    return '';
+  }
+
+  function fmtSpan(ms) {
+    if (!ms || ms < 1000) return '1s';
+    const sec = Math.floor(ms / 1000);
+    if (sec < 60) return sec + 's';
+    const m = Math.floor(sec / 60);
+    if (m < 60) return m + 'm ' + (sec % 60) + 's';
+    const h = Math.floor(m / 60);
+    return h < 24 ? h + 'h ' + (m % 60) + 'm' : (h / 24).toFixed(1) + 'd';
+  }
+
+  function openKpiHelp(key) {
+    const am = lang === 'am';
+    const info = {
+      scope: {
+        enT: '12-Week Pilot Scope (Capital Goods Lease · 1 District)',
+        amT: 'የ12 ሳምንት የሙከራ ፕሮጀክት ወሰን (ካፒታል ዕቃ ሊዝ · 1 ዲስትሪክት)',
+        enD: 'Per the KAMA · DBE-02 challenge brief, the 12-week live pilot focuses on ONE financing product (Capital Goods Lease by default) in ONE DBE District while maintaining full appraisal standards. Both Lease and Project Financing remain available under "All" to demonstrate full bank-wide scalability. Click this box to filter the queue to Lease applications.',
+        amD: 'በKAMA · DBE-02 መመሪያ መሰረት የ12 ሳምንቱ ሙከራ በአንድ የፋይናንስ ምርት (በዋናነት የካፒታል ዕቃ ሊዝ) እና በአንድ ዲስትሪክት ላይ ያተኩራል። ሆኖም «All» የሚለውን በመጫን ሁለቱንም ምርቶች ማየት ይቻላል። ይህን ሳጥን ሲጫኑ የሊዝ ማመልከቻዎችን ብቻ ለይቶ ያሳያል።'
+      },
+      decision: {
+        enT: 'Complete File → Credit Committee Decision',
+        amT: 'ሙሉ ፋይል ከደረሰ በኋላ እስከ ውሳኔ ያለው ጊዜ',
+        enD: 'KAMA Pilot Measure #2: Tracks the exact time from when an application has all required documents (Codes 100–124 + Study) until the Credit Committee issues its final decision, compared against the baseline measured in Weeks 1–2 of the pilot. Click this box to see each file’s complete-to-decision status and jump straight to it.',
+        amD: 'የKAMA መለኪያ #2፡ አንድ ማመልከቻ አስፈላጊ ሰነዶችን (100–124 እና ጥናት) አሟልቶ ከቀረበበት ጊዜ ጀምሮ የብድር ኮሚቴው ውሳኔ እስከሚሰጥበት ድረስ ያለውን ጊዜ ይለካል። ሳጥኑን ሲጫኑ የእያንዳንዱን ፋይል ዝርዝር ያያሉ።'
+      },
+      first: {
+        enT: 'Share Complete at First Submission',
+        amT: 'በመጀመሪያ አቀራረብ ሙሉ ሆነው የቀረቡ ማመልከቻዎች (%)',
+        enD: 'KAMA Pilot Measure #3: Measures the percentage of applicants who submitted every dynamically required document on their very first submission without gaps. Guided Steps 1–3 help raise this rate before the file ever reaches DBE officers. Click this box to inspect which applications are complete vs. missing items.',
+        amD: 'የKAMA መለኪያ #3፡ በመጀመሪያ ማመልከቻ ወቅት አንድም ሰነድ ሳይጎድላቸው ሙሉ ሆነው የቀረቡ ማመልከቻዎችን መቶኛ ይለካል። ሳጥኑን ሲጫኑ የጎደሉ ሰነዶችን ዝርዝር በቀጥታ ያያሉ።'
+      },
+      telemetry: {
+        enT: '12-Week Pilot Telemetry & Outside-Office Bottlenecks',
+        amT: 'የ12 ሳምንት የሙከራ መለኪያዎች እና የውጭ መስሪያ ቤቶች መዘግየት',
+        enD: 'Combines all 4 KAMA Pilot Measures into one interactive drill-down dashboard: (1) Complete-to-Decision time, (2) 1st-Submission completeness %, (3) Credit Committee Appraisal Standards Held %, and (4) Outside-Office Bottleneck Ranking—showing which external office (Land, Permit, EEU, Water, EPA, MoTRI) waits longest. Every item inside is clickable back to the source application.',
+        amD: 'አራቱን የKAMA መለኪያዎች እና የውጭ መስሪያ ቤቶችን የጥበቃ ጊዜ (መሬት፣ ግንባታ ፈቃድ፣ መብራት፣ ውሃ፣ አካባቢ ጥበቃ) በዝርዝር ያሳያል። ውስጥ ያለው እያንዳንዱ መረጃ ሲጫኑ በቀጥታ ወደ ዋናው ማመልከቻ ይወስድዎታል።'
+      }
+    }[key];
+    document.getElementById('dhTitle').textContent = am ? info.amT : info.enT;
+    document.getElementById('dhBody').innerHTML = `<div class="glass-sub" style="margin-bottom:0;line-height:1.55;">${am ? info.amD : info.enD}</div>`;
+    document.getElementById('docHelpModal').classList.remove('hidden');
+  }
+
+  function jumpToAppSource(coId, stageNum, docGroup) {
+    closeModal('guideModal');
+    selOffId = coId;
+    officerStage = stageNum || 1;
+    if (docGroup) offTracks[docGroup] = true;
+    renderAll();
+    toast(`Opened ${getCo(coId).name} (Stage ${officerStage})`);
+  }
+
+  function openPilotSubView(mode) {
+    const gmTitle = document.querySelector('#guideModal h2');
+    let rowsHtml = '', subTitle = '', desc = '';
+    if (mode === 'decision') {
+      subTitle = 'Complete File → Committee Decision (Source Files)';
+      desc = 'Click any application below to jump directly to its Stage 4 Committee / Stage 5 LC view:';
+      rowsHtml = companies.map(c => {
+        const miss = getItems(c).filter(x => x.st === 'missing').length;
+        const statusTxt = (c.completeFileAt && c.decisionAt) ? `Decided in ${fmtSpan(c.decisionAt - c.completeFileAt)}` : (c.completeFileAt ? 'Complete · Awaiting Committee' : `Intake (${miss} docs pending)`);
+        const bCls = (c.completeFileAt && c.decisionAt) ? 'b-green' : (c.completeFileAt ? 'b-blue' : 'b-amber');
+        return `<div class="q-card" onclick="jumpToAppSource('${c.id}', ${c.stage>=4?c.stage:4})">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>${c.name}</strong><span class="badge ${bCls}">${statusTxt}</span></div>
+          <div class="muted" style="font-size:11.5px;margin-top:3px;">${c.product.toUpperCase()} · ${(c.amount/1e6).toFixed(1)}M ETB · Stage ${c.stage}/6 → Click to open</div>
+        </div>`;
+      }).join('');
+    } else if (mode === 'first') {
+      subTitle = '1st-Submission Completeness Breakdown (Source Files)';
+      desc = 'Click any application to inspect its exact missing documents in Stage 1:';
+      rowsHtml = companies.map(c => {
+        const items = getItems(c), miss = items.filter(x => x.st === 'missing').length;
+        const ok1st = c.completeAtFirstSubmit !== undefined ? c.completeAtFirstSubmit : (miss === 0);
+        return `<div class="q-card" onclick="jumpToAppSource('${c.id}', 1, 'G1')">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>${c.name}</strong><span class="badge ${ok1st?'b-green':'b-amber'}">${ok1st?'Complete at 1st Submit ✓':`${miss} Missing / ${items.length} Docs`}</span></div>
+          <div class="muted" style="font-size:11.5px;margin-top:3px;">Click to open Stage 1 Receiving Checklist →</div>
+        </div>`;
+      }).join('');
+    } else if (mode === 'standards') {
+      subTitle = 'Appraisal Standards Held (Committee Checklist Source)';
+      desc = 'Click any application to open its Stage 4 Credit Committee Appraisal Standards Checklist:';
+      rowsHtml = companies.map(c => {
+        const cnt = c.stdChecks ? Object.values(c.stdChecks).filter(Boolean).length : 0;
+        return `<div class="q-card" onclick="jumpToAppSource('${c.id}', 4)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>${c.name}</strong><span class="badge ${cnt===5?'b-green':(c.bizApproved&&c.techApproved?'b-blue':'b-amber')}">${cnt}/5 Standards Verified</span></div>
+          <div class="muted" style="font-size:11.5px;margin-top:3px;">Business: ${c.bizApproved?'✓':'Pending'} · Technical: ${c.techApproved?'✓':'Pending'} · Click to open Stage 4 →</div>
+        </div>`;
+      }).join('');
+    } else {
+      subTitle = 'Every Step Timed — Stage Durations by Application';
+      desc = 'Click any application to jump directly to its current active stage:';
+      rowsHtml = companies.map(c => {
+        const t = c.stageTimes || {};
+        const bizT = t.bizStart ? fmtSpan((t.bizEnd || Date.now()) - t.bizStart) : '—';
+        const techT = t.techStart ? fmtSpan((t.techEnd || Date.now()) - t.techStart) : '—';
+        return `<div class="q-card" onclick="jumpToAppSource('${c.id}', ${c.stage})">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>${c.name}</strong><span class="badge b-blue">Stage ${c.stage}/6 · Total ${t[1]?fmtDur(t[1]):'—'}</span></div>
+          <div class="muted" style="font-size:11.5px;margin-top:3px;">Business Timer: ${bizT} · Technical Timer: ${techT} · Click to open →</div>
+        </div>`;
+      }).join('');
+    }
+    if (gmTitle) gmTitle.textContent = subTitle;
+    document.getElementById('guideBody').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+        <span class="muted">${desc}</span>
+        <button class="btn btn-glass btn-sm" onclick="openPilotMetrics()">← Back</button>
+      </div>
+      <div style="max-height:58vh;overflow-y:auto;">${rowsHtml}</div>`;
+    document.getElementById('guideModal').classList.remove('hidden');
+  }
+
+  function openOfficeSource(officeName) {
+    const gmTitle = document.querySelector('#guideModal h2');
+    if (gmTitle) gmTitle.textContent = `Source Files: ${officeName}`;
+    const matches = [];
+    companies.forEach(c => {
+      const t0 = (c.stageTimes && c.stageTimes[1]) || Date.now();
+      getItems(c).forEach(it => {
+        if ((!it.ext && it.id !== '902') || docOfficeGroup(it.id) !== officeName) return;
+        const s = (c.itemStates && c.itemStates[it.id]) || {};
+        const start = s.reqAt || s.upAt || t0;
+        const end = (it.st === 'verified' || it.st === 'flagged') ? (s.verAt || start) : Date.now();
+        matches.push({ co: c, it, ms: Math.max(1000, end - start) });
+      });
+    });
+    matches.sort((a, b) => b.ms - a.ms);
+    document.getElementById('guideBody').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+        <span class="muted">Click any row to open that application directly at Stage 1 (${officeName}):</span>
+        <button class="btn btn-glass btn-sm" onclick="openPilotMetrics()">← Back</button>
+      </div>
+      <div style="max-height:58vh;overflow-y:auto;">
+        ${matches.map(m => `<div class="q-card" onclick="jumpToAppSource('${m.co.id}', 1, '${m.it.g}')">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong>${m.co.name}</strong>
+            <div style="display:flex;gap:5px;align-items:center;">${statusBadge(m.it.st)}<span class="badge b-blue tabular">${fmtSpan(m.ms)}</span></div>
+          </div>
+          <div class="muted" style="font-size:11.5px;margin-top:3px;">${m.it.name[lang]} · Click to open &amp; verify →</div>
+        </div>`).join('')}
+      </div>`;
+    document.getElementById('guideModal').classList.remove('hidden');
+  }
+
+  function updatePilotKpis() {
+    const firstDone = companies.filter(c => c.completeAtFirstSubmit !== undefined ? c.completeAtFirstSubmit : !getItems(c).some(x => x.st === 'missing')).length;
+    const firstPct = companies.length ? Math.round((firstDone / companies.length) * 100) : 0;
+    const fpEl = document.getElementById('kpiFirstPct'), fsEl = document.getElementById('kpiFirstSub');
+    if (fpEl) fpEl.textContent = firstPct + '%';
+    if (fsEl) fsEl.textContent = `${firstDone}/${companies.length} · Click to inspect →`;
+
+    const decided = companies.filter(c => c.completeFileAt && c.decisionAt && c.decisionAt >= c.completeFileAt);
+    const dtEl = document.getElementById('kpiDecTime'), dsEl = document.getElementById('kpiDecSub');
+    if (dtEl && dsEl) {
+      if (decided.length) {
+        const avgMs = decided.reduce((a, c) => a + (c.decisionAt - c.completeFileAt), 0) / decided.length;
+        dtEl.textContent = fmtSpan(avgMs);
+        dsEl.textContent = `${decided.length} decided · Click to view →`;
+      } else {
+        dtEl.textContent = 'Wk 1–2';
+        dsEl.textContent = 'Baseline · Click to view →';
+      }
+    }
+  }
+
+  function openPilotMetrics() {
+    const gmTitle = document.querySelector('#guideModal h2');
+    if (gmTitle) gmTitle.textContent = '12-Week Pilot Telemetry (4 KAMA Measures)';
+    const firstDone = companies.filter(c => c.completeAtFirstSubmit !== undefined ? c.completeAtFirstSubmit : !getItems(c).some(x => x.st === 'missing')).length;
+    const firstPct = companies.length ? Math.round((firstDone / companies.length) * 100) : 0;
+    const decided = companies.filter(c => c.completeFileAt && c.decisionAt && c.decisionAt >= c.completeFileAt);
+    const avgDec = decided.length ? fmtSpan(decided.reduce((a, c) => a + (c.decisionAt - c.completeFileAt), 0) / decided.length) : 'Pending 1st decision (Wk 1–2 baseline)';
+
+    const offMap = {};
+    companies.forEach(c => {
+      const t0 = (c.stageTimes && c.stageTimes[1]) || Date.now();
+      getItems(c).forEach(it => {
+        if (!it.ext && it.id !== '902') return;
+        const grp = docOfficeGroup(it.id);
+        const s = (c.itemStates && c.itemStates[it.id]) || {};
+        const start = s.reqAt || s.upAt || t0;
+        const end = (it.st === 'verified' || it.st === 'flagged') ? (s.verAt || start) : Date.now();
+        const ms = Math.max(1000, end - start);
+        if (!offMap[grp]) offMap[grp] = { totalMs: 0, count: 0, pending: 0 };
+        offMap[grp].totalMs += ms;
+        offMap[grp].count += 1;
+        if (it.st !== 'verified') offMap[grp].pending += 1;
+      });
+    });
+    const rankedOffices = Object.entries(offMap)
+      .map(([name, d]) => ({ name, avgMs: d.totalMs / d.count, pending: d.pending, count: d.count }))
+      .sort((a, b) => b.avgMs - a.avgMs);
+
+    const commDone = companies.filter(c => c.committeeApproved);
+    const stdHeld = commDone.filter(c => c.stdChecks && Object.values(c.stdChecks).filter(Boolean).length === 5).length;
+
+    document.getElementById('guideBody').innerHTML = `
+      <div class="glass-sub" style="border-left:4px solid var(--emerald);">
+        <strong>Pilot Scope: Capital Goods Lease (Default) · 1 District</strong>
+        <div class="muted" style="margin-top:3px;">Click any card or outside-office row below to drill straight into the source applications.</div>
+      </div>
+      <div class="grid-2" style="gap:8px;">
+        <div class="q-card" onclick="openPilotSubView('decision')" style="margin:0;"><strong>1. Complete File → Decision ↗</strong><div class="muted" style="margin-top:3px;">${avgDec}</div></div>
+        <div class="q-card" onclick="openPilotSubView('first')" style="margin:0;"><strong>2. Complete at 1st Submission ↗</strong><div class="muted" style="margin-top:3px;">${firstPct}% (${firstDone}/${companies.length} applications)</div></div>
+        <div class="q-card" onclick="openPilotSubView('standards')" style="margin:0;"><strong>3. Appraisal Standards Held ↗</strong><div class="muted" style="margin-top:3px;">${commDone.length ? `${stdHeld}/${commDone.length} Committee-approved verified 5/5` : 'Awaiting Stage 4 Committee sign-off'}</div></div>
+        <div class="q-card" onclick="openPilotSubView('stages')" style="margin:0;"><strong>4. Every Step Timed ↗</strong><div class="muted" style="margin-top:3px;">Stages 1–6, Business vs. Technical &amp; docs</div></div>
+      </div>
+      <div class="glass-sub" style="margin-bottom:0;">
+        <strong>Outside-Office Bottleneck Ranking (Click any office to inspect source files)</strong>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+          ${rankedOffices.slice(0, 6).map((o, idx) => `
+            <div class="q-card" onclick="openOfficeSource('${o.name.replace(/'/g,"\\'")}')" style="margin:0;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;">
+              <div><strong>${idx===0?'⚠ ':''}${o.name}</strong> <span class="muted">(${o.pending} pending / ${o.count} docs)</span></div>
+              <span class="badge ${idx===0?'b-red':(o.pending?'b-amber':'b-green')} tabular">${fmtSpan(o.avgMs)} avg ↗</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
+    document.getElementById('guideModal').classList.remove('hidden');
   }
 
   function toggleAllTracks(mapObj, openVal) { ['G1','G2','G3','G4'].forEach(k => mapObj[k] = openVal); renderAll(); }
@@ -1110,7 +1376,8 @@
     el.classList.remove('hidden');
 
     if (window._offMobTab === 'queue') {
-      const filtered = companies.filter(c => queueFilter==='all' || (queueFilter==='district'&&c.amount<=250000000) || (queueFilter==='hq'&&c.amount>250000000) || (queueFilter==='ready'&&c.bizApproved&&c.techApproved));
+      updatePilotKpis();
+    const filtered = companies.filter(c => queueFilter==='all' || (queueFilter==='district'&&c.amount<=250000000) || (queueFilter==='hq'&&c.amount>250000000) || (queueFilter==='ready'&&c.bizApproved&&c.techApproved) || (queueFilter==='pilot'&&c.product==='lease'));
       el.innerHTML = `<div class="mob-sheet-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <strong style="font-size:15px;">Select Applicant (${companies.length})</strong>
@@ -1125,6 +1392,7 @@
           <button class="btn ${queueFilter==='district'?'btn-navy':'btn-glass'} btn-sm" onclick="queueFilter='district';renderOfficer();renderOffMobSheet();">≤250M</button>
           <button class="btn ${queueFilter==='hq'?'btn-navy':'btn-glass'} btn-sm" onclick="queueFilter='hq';renderOfficer();renderOffMobSheet();">&gt;250M HQ</button>
           <button class="btn ${queueFilter==='ready'?'btn-navy':'btn-glass'} btn-sm" onclick="queueFilter='ready';renderOfficer();renderOffMobSheet();">Ready</button>
+          <button class="btn ${queueFilter==='pilot'?'btn-navy':'btn-glass'} btn-sm" onclick="queueFilter='pilot';renderOfficer();renderOffMobSheet();">Pilot: Lease</button>
         </div>
         <div style="max-height:38vh;overflow-y:auto;">
           ${filtered.map(c => {
@@ -1288,7 +1556,7 @@
 
   // --- OFFICER 6-STAGE WORKSPACE ---
   function renderOfficer() {
-    const filtered = companies.filter(c => queueFilter==='all' || (queueFilter==='district'&&c.amount<=250000000) || (queueFilter==='hq'&&c.amount>250000000) || (queueFilter==='ready'&&c.bizApproved&&c.techApproved));
+    const filtered = companies.filter(c => queueFilter==='all' || (queueFilter==='district'&&c.amount<=250000000) || (queueFilter==='hq'&&c.amount>250000000) || (queueFilter==='ready'&&c.bizApproved&&c.techApproved) || (queueFilter==='pilot'&&c.product==='lease'));
     document.getElementById('qCount').textContent = companies.length;
     document.getElementById('officerQueueList').innerHTML = filtered.map(c => {
       const lt = (c.stageTimes && c.stageTimes[1]) ? fmtDur(c.stageTimes[1]) : '—';
@@ -1348,7 +1616,7 @@
                   ${grp.map(it=>`<tr>
                     <td style="text-align:left;"><strong>${it.name[lang]}</strong>${it.fileMeta?`<div style="font-size:11px;color:var(--blue);">File: ${it.fileMeta.name}</div>`:''}</td>
                     <td style="text-align:center;">${it.copies||2}</td>
-                    <td>${statusBadge(it.st)}</td>
+                    <td>${statusBadge(it.st)}${docWaitBadge(sel, it)}</td>
                     <td><div style="display:flex;gap:4px;justify-content:flex-end;">
                       ${it.ext?`<button class="btn btn-glass btn-sm" onclick="openExtVerify('${sel.id}','${it.id}')" title="Verify via SMS, Email Link & QR">QR</button>`:''}
                       ${sessionFiles[sel.id+'_'+it.id]?`<button class="btn btn-glass btn-sm" onclick="auditAttached('${sel.id}','${it.id}')">AI</button>`:''}
@@ -1435,7 +1703,7 @@
             <textarea id="bizCommentBox" rows="2" placeholder="Enter financial viability remarks, DSCR/equity notes, or revision request..." oninput="getCo('${sel.id}').bizComment=this.value;persist();">${(sel.bizComment||'').replace(/</g,'&lt;')}</textarea>
           </div>
           <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" onclick="getCo('${sel.id}').bizApproved=true;persist();renderOfficer();toast('Business Approved!');">${sel.bizApproved?'✓ Business Approved':'Approve Business'}</button>
+            <button class="btn btn-primary btn-sm" onclick="approveStage3Team('${sel.id}','biz')">${sel.bizApproved?'✓ Business Approved':'Approve Business'} (${fmtDur((sel.stageTimes&&sel.stageTimes.bizStart)||(sel.stageTimes&&sel.stageTimes[3])||Date.now(), sel.stageTimes&&sel.stageTimes.bizEnd)})</button>
             <button class="btn btn-gold btn-sm" onclick="sendTeamComment('${sel.id}','biz')">Send Comment to Applicant</button>
             <button class="btn btn-glass btn-sm" onclick="viewDocContent('${sel.id}','902')">View Applicant Proposal [902]</button>
             ${sessionFiles[sel.id+'_902']?`<button class="btn btn-glass btn-sm" onclick="openSessionPdf('${sel.id}','902')">Open PDF ↗</button>`:''}
@@ -1455,7 +1723,7 @@
             <textarea id="techCommentBox" rows="2" placeholder="Enter machinery spec, proforma LC/advance, layout, 380V, or engineering comments..." oninput="getCo('${sel.id}').techComment=this.value;persist();">${(sel.techComment||'').replace(/</g,'&lt;')}</textarea>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" onclick="getCo('${sel.id}').techApproved=true;persist();renderOfficer();toast('Technical Approved!');">${sel.techApproved?'✓ Technical Approved':'Approve Technical'}</button>
+            <button class="btn btn-primary btn-sm" onclick="approveStage3Team('${sel.id}','tech')">${sel.techApproved?'✓ Technical Approved':'Approve Technical'} (${fmtDur((sel.stageTimes&&sel.stageTimes.techStart)||(sel.stageTimes&&sel.stageTimes[3])||Date.now(), sel.stageTimes&&sel.stageTimes.techEnd)})</button>
             <button class="btn btn-gold btn-sm" onclick="sendTeamComment('${sel.id}','tech')">Send Comment to Applicant</button>
             <button class="btn btn-glass btn-sm" onclick="viewDocContent('${sel.id}','501')">View Proforma [501]</button>
             <button class="btn btn-glass btn-sm" onclick="viewDocContent('${sel.id}','902')">View Study [902]</button>
@@ -1474,6 +1742,22 @@
             <button class="btn btn-glass btn-sm" onclick="viewDocContent('${sel.id}','902')">Read Proposal / Study [902]</button>
             ${sessionFiles[sel.id+'_902']?`<button class="btn btn-glass btn-sm" onclick="openSessionPdf('${sel.id}','902')">Open Original PDF ↗</button>`:''}
           </div>
+        </div>
+        <div class="glass-sub" style="border-color:var(--emerald);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+            <strong>Appraisal Standards Held (Credit Committee Check)</strong>
+            <button class="btn btn-glass btn-sm" onclick="confirmAllCommStds('${sel.id}')">Verify All 5 Standards ✓</button>
+          </div>
+          ${[
+            { k:'kyc',   l:'Fayda eKYC & ≥5% Shareholder Credit History [702] Verified' },
+            { k:'ext',   l:'External Offices (Land / Permit / Utilities / EIA) Cleared' },
+            { k:'fin',   l:'5-Yr Financial Viability (NPV > 0, IRR, DSCR ≥ 1.25x) Held' },
+            { k:'tech',  l:'Technical Proforma (LC Only, ≤30% Adv, 380V/50Hz) Held' },
+            { k:'study', l:'Feasibility / Business Plan Standards Verified [902]' }
+          ].map(item => {
+            const chk = !!(sel.stdChecks && sel.stdChecks[item.k]);
+            return `<label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:4px;cursor:pointer;"><input type="checkbox" ${chk?'checked':''} onchange="toggleCommStd('${sel.id}','${item.k}',this.checked)" style="width:auto;" /><span>${item.l}</span></label>`;
+          }).join('')}
         </div>
         <div class="glass-sub">
           <label class="lbl">Credit Committee Resolution, Conditions &amp; Comments (Sent Anonymously as "DBE Credit Committee")</label>
@@ -1709,32 +1993,99 @@ Received by: DBE Customer Advisor Desk | ${new Date().toLocaleDateString()}</div
     persist(); closeModal('fbModal'); renderAll(); toast(`Sent anonymously as ${senderName}!`);
   }
   function openMailClient() { window.location.href=`mailto:${encodeURIComponent(document.getElementById('fbEmail').value)}?subject=DBE%20Notice&body=${encodeURIComponent(document.getElementById('fbMessage').value)}`; }
+  function approveStage3Team(id, team) {
+    const c = getCo(id);
+    c.stageTimes = c.stageTimes || { 1: Date.now() };
+    if (team === 'biz') {
+      c.bizApproved = true;
+      c.stageTimes.bizStart = c.stageTimes.bizStart || c.stageTimes[3] || Date.now();
+      c.stageTimes.bizEnd = Date.now();
+      toast('Business Appraisal Approved!');
+    } else {
+      c.techApproved = true;
+      c.stageTimes.techStart = c.stageTimes.techStart || c.stageTimes[3] || Date.now();
+      c.stageTimes.techEnd = Date.now();
+      toast('Technical Appraisal Approved!');
+    }
+    logEv(c, `${team==='biz'?'Business':'Technical'} Team approved`);
+    persist(); renderOfficer();
+  }
+  function toggleCommStd(id, k, val) {
+    const c = getCo(id);
+    c.stdChecks = c.stdChecks || {};
+    c.stdChecks[k] = val;
+    persist();
+  }
+  function confirmAllCommStds(id) {
+    const c = getCo(id);
+    c.stdChecks = { kyc:true, ext:true, fin:true, tech:true, study:true };
+    persist(); renderOfficer();
+    toast('All 5 Appraisal Standards Verified ✓');
+  }
   function committeeApprove(id) {
     const c = getCo(id);
-    c.committeeApproved = true; c.stage = 5; officerStage = 5; c.badge = 'b-green';
+    const held = c.stdChecks && Object.values(c.stdChecks).filter(Boolean).length === 5;
+    if (!held) { toast('Please verify all 5 Appraisal Standards Held checks first.'); return; }
+    c.committeeApproved = true; c.decisionAt = Date.now();
+    checkCompleteFile(c);
+    c.stage = 5; officerStage = 5; c.badge = 'b-green';
     c.status = {en:'5. Approved · LC',am:'5. ጸድቋል'};
     const cond = (c.commComment || '').trim();
-    const bodyTxt = `Congratulations ${c.name}! Your financing request has been approved by the DBE Credit Committee. Proceed to VAT [207], equity hold & LC release.${cond ? `\n\nCommittee Conditions / Notes:\n${cond}` : ''}`;
+    const bodyTxt = `Congratulations ${c.name}! Your financing request has been approved by the DBE Credit Committee (all appraisal standards verified). Proceed to VAT [207], equity hold & LC release.${cond ? `\n\nCommittee Conditions / Notes:\n${cond}` : ''}`;
     const e = { type:'approved', sender:'DBE Credit Committee', title:'Credit Committee Decision: Approved!', body:bodyTxt, time:new Date().toLocaleString() };
     c.notice = e; c.messages = c.messages || []; c.messages.unshift(e);
+    logEv(c, 'Credit Committee approved (5/5 standards held)');
     persist(); renderAll(); toast('Approved by DBE Credit Committee!');
   }
-  function submitToDBE() { const co=getCo(activeId); co.submitted=true; co.badge='b-blue'; co.status={en:'1. Submitted to DBE',am:'1. ለባንክ ቀርቧል'}; logEv(co,'Submitted complete file'); persist(); renderAll(); toast('Submitted to DBE!'); }
-  function setStage(id, stg) { const c=getCo(id); c.stageTimes=c.stageTimes||{1:Date.now()}; if(!c.stageTimes[stg])c.stageTimes[stg]=Date.now(); c.stage=stg; officerStage=stg; c.status={en:`Stage ${stg}`,am:`ደረጃ ${stg}`}; persist(); renderAll(); }
+  function submitToDBE() {
+    const co = getCo(activeId);
+    const missingCnt = getItems(co).filter(x => x.st === 'missing').length;
+    if (co.completeAtFirstSubmit === undefined) {
+      co.completeAtFirstSubmit = (missingCnt === 0);
+      co.firstSubmitAt = Date.now();
+    }
+    if (missingCnt === 0 && !co.completeFileAt) co.completeFileAt = Date.now();
+    co.submitted = true; co.badge = 'b-blue';
+    co.status = { en: missingCnt===0 ? '1. Complete Submit' : '1. Submitted (Gaps)', am: missingCnt===0 ? '1. ሙሉ ፋይል ቀርቧል' : '1. የጎደሉ ሰነዶች አሉ' };
+    logEv(co, missingCnt===0 ? 'Submitted complete file on 1st submission' : `Submitted with ${missingCnt} missing item(s)`);
+    persist(); renderAll();
+    toast(missingCnt===0 ? 'Submitted! Recorded as Complete at 1st Submission ✓' : `Submitted (${missingCnt} item(s) still missing).`);
+  }
+  function setStage(id, stg) {
+    const c = getCo(id);
+    c.stageTimes = c.stageTimes || { 1: Date.now() };
+    if (!c.stageTimes[stg]) c.stageTimes[stg] = Date.now();
+    if (stg === 3) {
+      c.stageTimes.bizStart = c.stageTimes.bizStart || Date.now();
+      c.stageTimes.techStart = c.stageTimes.techStart || Date.now();
+    }
+    c.stage = stg; officerStage = stg;
+    c.status = { en:`Stage ${stg}`, am:`ደረጃ ${stg}` };
+    persist(); renderAll();
+  }
   function goAppScreen(s) { appScreen=s; renderAll(); }
   function filterQueue(f) { queueFilter=f; renderOfficer(); }
+  function toggleRoleFromMenu(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    switchRole(role === 'applicant' ? 'officer' : 'applicant');
+  }
   function switchRole(r) {
-    role = r;
-    window._offMobTab = '';
-    const mobSheet = document.getElementById('offMobSheet');
-    if (mobSheet) mobSheet.classList.add('hidden');
-    const da = document.getElementById('d-role-app');
-    const doff = document.getElementById('d-role-off');
-    if (da) da.classList.toggle('active', r === 'applicant');
-    if (doff) doff.classList.toggle('active', r === 'officer');
-    closeProfileMenu();
-    renderAll();
-    toast(r === 'officer' ? 'Switched to DBE Officer Desk' : 'Switched to Applicant Portal');
+    try {
+      role = r;
+      window._offMobTab = '';
+      const mobSheet = document.getElementById('offMobSheet');
+      if (mobSheet) mobSheet.classList.add('hidden');
+      const da = document.getElementById('d-role-app');
+      const doff = document.getElementById('d-role-off');
+      if (da) da.classList.toggle('active', r === 'applicant');
+      if (doff) doff.classList.toggle('active', r === 'officer');
+      closeProfileMenu();
+      renderAll();
+      toast(r === 'officer' ? 'Switched to DBE Officer Desk' : 'Switched to Applicant Portal');
+    } catch (err) {
+      console.error('switchRole error:', err);
+      toast('Switch error: ' + err.message);
+    }
   }
   function renderAuthLang() {
     const am = lang === 'am';
