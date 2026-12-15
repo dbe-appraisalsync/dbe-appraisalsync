@@ -222,8 +222,8 @@
     h3 { margin: 0 0 8px; font-size: 14px; font-weight: 800; }
     .muted { font-size: 12.5px; color: var(--muted); }
     label.lbl { display: block; font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 5px; }
-    select, input[type="text"], input[type="email"], input[type="number"], textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 13px; font-size: 13.5px; background: rgba(255,255,255,0.82); color: #0f172a; outline: none; }
-    body.dark select, body.dark input[type="text"], body.dark input[type="email"], body.dark input[type="number"], body.dark textarea { background: rgba(15, 23, 42, 0.85); color: #f1f5f9; }
+    select, input[type="text"], input[type="email"], input[type="password"], input[type="number"], textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 13px; font-size: 13.5px; background: rgba(255,255,255,0.82); color: #0f172a; outline: none; }
+    body.dark select, body.dark input[type="text"], body.dark input[type="email"], body.dark input[type="password"], body.dark input[type="number"], body.dark textarea { background: rgba(15, 23, 42, 0.85); color: #f1f5f9; }
     select:focus, input:focus, textarea:focus { border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(16,149,80,0.16); }
 
     .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
@@ -304,9 +304,12 @@
           <label class="lbl">Company / Enterprise Name</label>
           <input type="text" id="loginBiz" placeholder="e.g. Abyssinia Agro Processing PLC" style="margin-bottom:12px;" />
           <button class="btn btn-primary" style="width:100%;" onclick="completeStep1('email')"><span id="t_a1_next">Continue to Fayda Verification →</span></button>
-          <div style="margin-top:14px; padding-top:12px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
-            <span class="muted">DBE Bank Staff?</span>
-            <button class="btn btn-navy btn-sm" onclick="staffSignIn()">DBE Officer Sign-In</button>
+          <div style="margin-top:14px; padding-top:12px; border-top:1px solid #e2e8f0;">
+            <div class="muted" id="t_eval_lbl" style="font-size:11.5px; font-weight:700; margin-bottom:8px; text-align:center;">Quick Evaluator &amp; Staff Access</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button class="btn btn-glass btn-sm" onclick="quickApplicantSignIn()" style="border:1.5px solid rgba(16,149,80,0.45); color:#0b2545;">Applicant Portal →</button>
+              <button class="btn btn-navy btn-sm" onclick="openStaffGate()">DBE Officer Login →</button>
+            </div>
           </div>
         </div>
 
@@ -331,6 +334,21 @@
             <button class="btn btn-glass" onclick="backToStep1()">Back</button>
           </div>
         </div>
+
+        <div id="authStepStaff" class="hidden">
+          <h2 style="margin-bottom:4px;" id="t_stf_t">DBE Staff Authentication</h2>
+          <p class="muted" style="margin-top:0;" id="t_stf_s">Strong password policy enforced (8+ chars, upper/lowercase, number &amp; symbol). Production pilot integrates DBE AD/SSO + 2FA.</p>
+          <label class="lbl" id="t_stf_em">DBE Staff Email / ID</label>
+          <input type="email" id="staffEmail" placeholder="e.g. officer@dbe.gov.et" style="margin-bottom:10px;" />
+          <label class="lbl" id="t_stf_pw">Strong Password</label>
+          <input type="password" id="staffPass" placeholder="Min 8 chars (A-Z, a-z, 0-9, !@#)" oninput="checkStaffPw()" style="margin-bottom:6px;" />
+          <div id="staffPwHint" class="muted" style="font-size:11.5px; margin-bottom:12px;">Policy: ≥8 chars, uppercase, lowercase, number &amp; special character</div>
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <button class="btn btn-navy" style="flex:1;" id="t_stf_go" onclick="staffSignIn()">Sign In to Officer Desk →</button>
+            <button class="btn btn-glass" id="t_stf_bk" onclick="backToStep1()">Back</button>
+          </div>
+          <button class="btn btn-glass btn-sm" style="width:100%; border:1px dashed rgba(11,37,69,0.28);" id="t_stf_ev" onclick="quickStaffEval()">KAMA Evaluator: Auto-Fill Staff Credentials &amp; Enter →</button>
+        </div>
       </div>
     </div><!-- END AUTH GATE -->
     <!-- MAIN APP CONTAINER -->
@@ -354,7 +372,7 @@
             <div id="pmProjectSwitchWrap" style="padding:6px 10px 8px; border-bottom:1px solid var(--line); margin-bottom:6px;"></div>
             <button class="pm-item" onclick="openEditProfile()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Edit Profile</span></button>
             <button class="pm-item" id="pmFaydaRow" onclick="openFaydaCard()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Attached Fayda Credential</span></button>
-            <button class="pm-item" onclick="switchRole(role==='applicant'?'officer':'applicant'); closeProfileMenu();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/></svg><span>Switch Applicant / DBE Officer</span></button>
+            <button class="pm-item" onclick="switchRole(role==='applicant'?'officer':'applicant'); closeProfileMenu();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/></svg><span id="pmSwitchTxt">Switch to DBE Officer</span></button>
             <button class="pm-item" onclick="signOut()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Sign Out (Add / Switch Company)</span></button>
             <button class="pm-item danger" id="pmDeleteRow" onclick="confirmDeleteAccount()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg><span>Delete Account</span></button>
           </div>
@@ -573,7 +591,6 @@
     <div class="drawer-mask hidden" id="drawerMask" onclick="if(event.target===this) toggleDrawer(false)">
       <div class="drawer-panel">
         <div style="display:flex; justify-content:space-between; align-items:center;"><h2>Menu &amp; Settings</h2><button class="btn btn-glass btn-sm" onclick="toggleDrawer(false)">✕</button></div>
-        <div class="glass-sub"><label class="lbl">Active Role</label><div class="seg-dark"><button id="d-role-app" class="active" onclick="switchRole('applicant'); toggleDrawer(false);">Applicant</button><button id="d-role-off" onclick="switchRole('officer'); toggleDrawer(false);">DBE Officer</button></div></div>
         <div class="glass-sub"><label class="lbl">Language / ቋንቋ</label><div class="seg-dark"><button id="d-lang-en" class="active" onclick="setLang('en')">English</button><button id="d-lang-am" onclick="setLang('am')">አማርኛ</button></div></div>
         <div class="glass-sub hide-mob"><label class="lbl">Display Layout</label><div class="seg-dark"><button id="d-mob-off" class="active" onclick="setMobile(false)">Desktop</button><button id="d-mob-on" onclick="setMobile(true)">Mobile App</button></div></div>
         <div class="glass-sub"><label class="lbl">Appearance</label><div class="seg-dark"><button id="d-thm-light" class="active" onclick="setTheme('light')">☀ Light</button><button id="d-thm-dark" onclick="setTheme('dark')">🌙 Dark</button></div></div>
@@ -785,7 +802,12 @@
     activeId=ex.id; selOffId=ex.id; document.getElementById('gateFayda').value=ex.faydaFin;
     document.getElementById('authStep1').classList.add('hidden'); document.getElementById('authStep2').classList.remove('hidden'); document.getElementById('dot2').classList.add('active'); sendDemoOtp(true);
   }
-  function backToStep1() { document.getElementById('authStep2').classList.add('hidden'); document.getElementById('authStep1').classList.remove('hidden'); document.getElementById('dot2').classList.remove('active'); }
+  function backToStep1() {
+    document.getElementById('authStep2').classList.add('hidden');
+    document.getElementById('authStepStaff').classList.add('hidden');
+    document.getElementById('authStep1').classList.remove('hidden');
+    document.getElementById('dot2').classList.remove('active');
+  }
   function sendDemoOtp(s) { document.getElementById('otpArea').classList.remove('hidden'); if(!s) toast('Demo OTP 482910 sent.'); }
   function completeFaydaGate() {
     const fin=document.getElementById('gateFayda').value.trim(), otp=document.getElementById('gateOtp').value.trim(), con=document.getElementById('gateConsent').checked;
@@ -793,7 +815,46 @@
     const co=getCo(activeId); co.faydaFin=fin; co.faydaVerified=true; co.faydaTime=new Date().toLocaleTimeString(); logEv(co,'Fayda eKYC verified'); persist();
     signedIn=true; role='applicant'; appScreen='app-home'; renderAll(); toast(`Welcome, ${co.name}!`);
   }
-  function staffSignIn() { signedIn=true; role='officer'; renderAll(); toast('Signed in as DBE Staff.'); }
+  function quickApplicantSignIn() {
+    const co = getCo(activeId) || companies[0];
+    if (!co) { toast('Enter email & company name above to register.'); return; }
+    activeId = co.id; selOffId = co.id;
+    co.faydaVerified = true;
+    signedIn = true; role = 'applicant'; appScreen = 'app-home';
+    renderAll();
+    toast(`Entered Applicant Portal (${co.name}). Switch enterprises via top-left profile.`);
+  }
+  function openStaffGate() {
+    document.getElementById('authStep1').classList.add('hidden');
+    document.getElementById('authStep2').classList.add('hidden');
+    document.getElementById('authStepStaff').classList.remove('hidden');
+    document.getElementById('dot2').classList.add('active');
+  }
+  function isStrongPw(pw) {
+    return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(pw || '');
+  }
+  function checkStaffPw() {
+    const pw = (document.getElementById('staffPass').value || '');
+    const hint = document.getElementById('staffPwHint');
+    if (!hint) return;
+    if (!pw) { hint.style.color = ''; hint.textContent = lang==='am' ? 'መስፈርት፡ ≥8 ፊደላት፣ አቢይ/ንዑስ ፊደል፣ ቁጥር እና ልዩ ምልክት' : 'Policy: ≥8 chars, uppercase, lowercase, number & special character'; return; }
+    const ok = isStrongPw(pw);
+    hint.style.color = ok ? '#15803d' : '#b91c1c';
+    hint.textContent = ok ? (lang==='am' ? 'ጠንካራ የይለፍ ቃል ✓' : 'Strong password policy met ✓') : (lang==='am' ? 'ደካማ የይለፍ ቃል — አቢይ/ንዑስ ፊደል፣ ቁጥር እና ምልክት (!@#) ይጨምሩ' : 'Weak password — add 8+ chars with upper, lower, number & symbol (!@#)');
+  }
+  function staffSignIn() {
+    const em = (document.getElementById('staffEmail').value || '').trim().toLowerCase();
+    const pw = (document.getElementById('staffPass').value || '');
+    if (!em || !em.includes('@')) { toast('Enter a valid DBE staff email.'); return; }
+    if (!isStrongPw(pw)) { toast('Password must be 8+ chars with uppercase, lowercase, number & symbol.'); return; }
+    signedIn = true; role = 'officer'; renderAll(); toast(`Authenticated as DBE Staff (${em}).`);
+  }
+  function quickStaffEval() {
+    document.getElementById('staffEmail').value = 'credit.officer@dbe.gov.et';
+    document.getElementById('staffPass').value = 'Dbe@Sync2026!';
+    checkStaffPw();
+    staffSignIn();
+  }
 
   // --- PROFILE & MODAL ---
   function toggleProfileMenu() { document.getElementById('profileMenu').classList.toggle('hidden'); }
@@ -1117,6 +1178,8 @@
     document.getElementById('topUserName').textContent = disp;
     document.getElementById('topUserSub').textContent = isApp ? 'Fayda Verified ✓ ▾' : 'Credit Officer ▾';
     document.getElementById('pmName').textContent = disp;
+    const pmSw = document.getElementById('pmSwitchTxt');
+    if (pmSw) pmSw.textContent = isApp ? (lang==='am'?'ወደ ባንክ ባለሙያ ቀይር':'Switch to DBE Officer') : (lang==='am'?'ወደ አመልካች ቀይር':'Switch to Applicant');
     document.getElementById('pmEmail').textContent = isApp ? co.email : 'abebe.t@dbe.gov.et';
     document.getElementById('pmFaydaBadge').innerHTML = isApp ? `<span class="badge b-green">Fayda FIN: ****-${co.faydaFin.slice(-4)}</span>` : `<span class="badge b-gold">Staff ID: DBE-BOLE-042</span>`;
     document.getElementById('pmFaydaRow').classList.toggle('hidden', !isApp);
@@ -1656,7 +1719,7 @@ Received by: DBE Customer Advisor Desk | ${new Date().toLocaleDateString()}</div
   function setStage(id, stg) { const c=getCo(id); c.stageTimes=c.stageTimes||{1:Date.now()}; if(!c.stageTimes[stg])c.stageTimes[stg]=Date.now(); c.stage=stg; officerStage=stg; c.status={en:`Stage ${stg}`,am:`ደረጃ ${stg}`}; persist(); renderAll(); }
   function goAppScreen(s) { appScreen=s; renderAll(); }
   function filterQueue(f) { queueFilter=f; renderOfficer(); }
-  function switchRole(r) { role=r; document.getElementById('d-role-app').classList.toggle('active',r==='applicant'); document.getElementById('d-role-off').classList.toggle('active',r==='officer'); renderAll(); }
+  function switchRole(r) { role = r; renderAll(); }
   function renderAuthLang() {
     const am = lang === 'am';
     const setTxt = (id, en, amT) => { const el = document.getElementById(id); if (el) el.textContent = am ? amT : en; };
@@ -1670,10 +1733,18 @@ Received by: DBE Customer Advisor Desk | ${new Date().toLocaleDateString()}</div
       const lbls = s1.querySelectorAll('label.lbl');
       if (lbls[0]) lbls[0].textContent = am ? 'የአመልካች ኢሜይል (ለእያንዳንዱ ድርጅት)' : 'Applicant Email (unique per company)';
       if (lbls[1]) lbls[1].textContent = am ? 'የድርጅት / ኢንተርፕራይዝ ስም' : 'Company / Enterprise Name';
-      const staffHint = s1.querySelectorAll('.muted')[1];
-      if (staffHint) staffHint.textContent = am ? 'የልማት ባንክ ሰራተኛ?' : 'DBE Bank Staff?';
-      const staffBtn = s1.querySelector('button[onclick="staffSignIn()"]');
-      if (staffBtn) staffBtn.textContent = am ? 'የባንክ ባለሙያ መግቢያ' : 'DBE Officer Sign-In';
+      setTxt('t_eval_lbl', 'Quick Evaluator & Staff Access', 'ፈጣን የገምጋሚ እና የባለሙያ መግቢያ');
+      const appBtn = s1.querySelector('button[onclick="quickApplicantSignIn()"]');
+      if (appBtn) appBtn.textContent = am ? 'የአመልካች ፖርታል →' : 'Applicant Portal →';
+      const staffBtn = s1.querySelector('button[onclick="openStaffGate()"]');
+      if (staffBtn) staffBtn.textContent = am ? 'የባንክ ባለሙያ መግቢያ →' : 'DBE Officer Login →';
+      setTxt('t_stf_t', 'DBE Staff Authentication', 'የልማት ባንክ ሰራተኛ ማረጋገጫ');
+      setTxt('t_stf_s', 'Strong password policy enforced (8+ chars, upper/lowercase, number & symbol). Production pilot integrates DBE AD/SSO + 2FA.', 'ጠንካራ የይለፍ ቃል ያስፈልጋል (ቢያንስ 8 ፊደላት፣ አቢይ/ንዑስ፣ ቁጥር እና ምልክት)።');
+      setTxt('t_stf_em', 'DBE Staff Email / ID', 'የባንክ ሰራተኛ ኢሜይል');
+      setTxt('t_stf_pw', 'Strong Password', 'ጠንካራ የይለፍ ቃል');
+      setTxt('t_stf_go', 'Sign In to Officer Desk →', 'ወደ ባለሙያ ዴስክ ግባ →');
+      setTxt('t_stf_bk', 'Back', 'ተመለስ');
+      setTxt('t_stf_ev', 'KAMA Evaluator: Auto-Fill Staff Credentials & Enter →', 'ለKAMA ገምጋሚ፡ በራስ-ሰር ሙላና ግባ →');
     }
     const s2 = document.getElementById('authStep2');
     if (s2) {
