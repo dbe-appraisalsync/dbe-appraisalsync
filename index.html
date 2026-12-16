@@ -2172,7 +2172,8 @@ Received by: DBE Customer Advisor Desk | ${new Date().toLocaleDateString()}</div
   }
   function submitToDBE() {
     const co = getCo(activeId);
-    const missingCnt = getItems(co).filter(x => x.st === 'missing').length;
+    const items = getItems(co);
+    const missingCnt = items.filter(x => x.st === 'missing').length;
     if (co.completeAtFirstSubmit === undefined) {
       co.completeAtFirstSubmit = (missingCnt === 0);
       co.firstSubmitAt = Date.now();
@@ -2180,9 +2181,36 @@ Received by: DBE Customer Advisor Desk | ${new Date().toLocaleDateString()}</div
     if (missingCnt === 0 && !co.completeFileAt) co.completeFileAt = Date.now();
     co.submitted = true; co.badge = 'b-blue';
     co.status = { en: missingCnt===0 ? '1. Complete Submit' : '1. Submitted (Gaps)', am: missingCnt===0 ? '1. ሙሉ ፋይል ቀርቧል' : '1. የጎደሉ ሰነዶች አሉ' };
+    const refNo = co.appRef || ('DBE-' + Math.floor(100000 + Math.random() * 899999));
+    co.appRef = refNo;
     logEv(co, missingCnt===0 ? 'Submitted complete file on 1st submission' : `Submitted with ${missingCnt} missing item(s)`);
     persist(); renderAll();
-    toast(missingCnt===0 ? 'Submitted! Recorded as Complete at 1st Submission ✓' : `Submitted (${missingCnt} item(s) still missing).`);
+
+    const am = lang === 'am';
+    const isHQ = co.amount > 250000000;
+    const prodTxt = co.product === 'lease' ? (am ? 'የካፒታል ዕቃ ሊዝ (20% መዋጮ)' : 'Capital Goods Lease (20% Equity)') : (am ? 'የፕሮጀክት ፋይናንስ (25% መዋጮ)' : 'Project Financing (25% Equity)');
+    const routeTxt = isHQ ? (am ? 'ዋና መ/ቤት (>250ሚ)' : 'Head Office (>250M)') : (am ? 'ዲስትሪክት (≤250ሚ)' : 'District Office (≤250M)');
+    document.getElementById('dhTitle').textContent = am ? 'ማመልከቻዎ በተሳካ ሁኔታ ቀርቧል ✓' : 'Application Successfully Submitted ✓';
+    document.getElementById('dhBody').innerHTML = `
+      <div class="glass-sub" style="border-left:5px solid var(--emerald);background:rgba(16,149,80,0.08);">
+        <strong style="color:var(--emerald);font-size:14.5px;">${am ? 'ማመልከቻዎ ለኢትዮጵያ ልማት ባንክ ተልኳል!' : 'Your application has been submitted to DBE!'}</strong>
+        <div class="muted" style="margin-top:4px;">${am ? 'የፋይል መለያ ቁጥር፦' : 'Reference ID:'} <strong>${refNo}</strong> · ${new Date().toLocaleString()}</div>
+      </div>
+      <div class="glass-sub">
+        <div><strong>${am ? 'ድርጅት፦' : 'Enterprise:'}</strong> ${co.name}</div>
+        <div><strong>${am ? 'የፋይናንስ ዓይነት፦' : 'Product:'}</strong> ${prodTxt}</div>
+        <div><strong>${am ? 'የተጠየቀ መጠን፦' : 'Amount:'}</strong> ${(co.amount/1e6).toFixed(1)}M ETB (${routeTxt})</div>
+        <div style="margin-top:6px;">
+          ${missingCnt === 0
+            ? `<span class="badge b-green">${am ? 'በ1ኛ አቀራረብ ሙሉ ፋይል ✓' : 'Complete at 1st Submission ✓'}</span>`
+            : `<span class="badge b-amber">${am ? `${missingCnt} የጎደሉ ሰነዶች አሉ (በደረጃ 2 መጨመር ይቻላል)` : `${missingCnt} item(s) still missing — you can upload them anytime in Step 2`}</span>`}
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="btn btn-primary btn-sm" onclick="closeModal('docHelpModal');goAppScreen('app-home');">${am ? 'ወደ መነሻ ሂድ →' : 'Track Status on Home →'}</button>
+        <button class="btn btn-glass btn-sm" onclick="closeModal('docHelpModal')">${am ? 'ዝጋ' : 'Close'}</button>
+      </div>`;
+    document.getElementById('docHelpModal').classList.remove('hidden');
   }
   function setStage(id, stg) {
     const c = getCo(id);
