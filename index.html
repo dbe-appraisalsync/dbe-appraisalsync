@@ -1913,6 +1913,39 @@
     return `<svg width="92" height="92" viewBox="0 0 92 92" style="background:#fff;border-radius:10px;border:1px solid rgba(11,37,69,0.16);flex-shrink:0;">${cells}</svg>`;
   }
 
+  function buildDbeStampSvg(district, ref) {
+    const dShort = (district || 'DBE DISTRICT').toUpperCase().slice(0, 18);
+    return `<svg width="88" height="88" viewBox="0 0 100 100" style="flex-shrink:0;transform:rotate(-8deg);opacity:0.92;">
+      <circle cx="50" cy="50" r="45" fill="rgba(11,37,69,0.04)" stroke="#0b2545" stroke-width="2.5"/>
+      <circle cx="50" cy="50" r="39" fill="none" stroke="#bd8434" stroke-width="1.2" stroke-dasharray="3 2"/>
+      <text x="50" y="21" text-anchor="middle" font-size="6.4" font-weight="800" fill="#0b2545">DEVELOPMENT BANK</text>
+      <text x="50" y="29" text-anchor="middle" font-size="6.2" font-weight="800" fill="#0b2545">OF ETHIOPIA</text>
+      <rect x="14" y="38" width="72" height="22" rx="4" fill="#109550" fill-opacity="0.14" stroke="#109550" stroke-width="1.4"/>
+      <text x="50" y="48" text-anchor="middle" font-size="6.5" font-weight="800" fill="#15803d">OFFICIAL VERIFY</text>
+      <text x="50" y="56" text-anchor="middle" font-size="5.8" font-weight="700" fill="#0b2545">${ref}</text>
+      <text x="50" y="73" text-anchor="middle" font-size="5.6" font-weight="700" fill="#0b2545">${dShort}</text>
+      <text x="50" y="82" text-anchor="middle" font-size="5.5" font-weight="800" fill="#bd8434">★ AUTHORIZED ★</text>
+    </svg>`;
+  }
+
+  function getExtDeadlineInfo(co, itemId) {
+    const s = (co.itemStates && co.itemStates[itemId]) || {};
+    const hrs = Number(s.slaHours || 24);
+    const base = s.reqAt || Date.now();
+    const dueMs = base + hrs * 3600 * 1000;
+    const dueStr = new Date(dueMs).toLocaleString([], { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' });
+    return { hrs, dueStr };
+  }
+
+  function setExtSla(coId, itemId, hrs) {
+    const co = getCo(coId);
+    co.itemStates = co.itemStates || {};
+    co.itemStates[itemId] = co.itemStates[itemId] || { st:'missing', copies:2, note:{en:'',am:''}, fileMeta:null };
+    co.itemStates[itemId].slaHours = Number(hrs);
+    persist();
+    openExtVerify(coId, itemId);
+  }
+
   function dispatchExtMsg(coId, itemId, channel, ref) {
     const c = getCo(coId), it = getItems(c).find(x => x.id === itemId);
     const gov = matchGovOffice(itemId);
@@ -1935,7 +1968,8 @@
         return;
       }
       setItemSt(coId, itemId, 'requested');
-      openExtVerify(coId, itemId, `SMS Sent to <strong>${gov.phone}</strong> (${gov.office})<br><span class="muted">Message: "DBE Request (${ref}): Verify [${itemId}] for ${c.name}. Link: ${vLink} | Code: ${ref}"</span>`);
+      const dl = getExtDeadlineInfo(getCo(coId), itemId);
+      openExtVerify(coId, itemId, `Official DBE SMS Sent to <strong>${gov.phone}</strong> (${gov.office})<br><span class="muted">Message: "[OFFICIAL DBE · ${c.district}] URGENT: Carefully review &amp; verify [${itemId}] for ${c.name} within ${dl.hrs}h (Due: ${dl.dueStr}). Open DBE-stamped link: ${vLink} | Callback: +251-11-551-1188"</span>`);
       return;
     }
 
@@ -1948,10 +1982,11 @@
       return;
     }
     setItemSt(coId, itemId, 'requested');
-    const sub = encodeURIComponent(`DBE Parallel Verification ${ref} — ${c.name} [${itemId}]`);
-    const mailBody = encodeURIComponent(`Dear ${gov.mgr},\n\nPlease verify document [${itemId}] (${it ? it.name.en : itemId}) for ${c.name} (TIN: ${c.tin}) via secure link:\n${vLink}\nVerification Code: ${ref}\n\nThank you,\nDevelopment Bank of Ethiopia`);
+    const dl = getExtDeadlineInfo(getCo(coId), itemId);
+    const sub = encodeURIComponent(`[URGENT · ${dl.hrs}h SLA] DBE Official Verification ${ref} — ${c.name} [${itemId}]`);
+    const mailBody = encodeURIComponent(`OFFICIAL VERIFICATION REQUEST — DEVELOPMENT BANK OF ETHIOPIA (${c.district})\nRef: ${ref} | Priority Deadline: Within ${dl.hrs} Hours (Due: ${dl.dueStr})\n\nDear ${gov.mgr},\n\nPlease carefully review and verify document [${itemId}] (${it ? it.name.en : itemId}) for ${c.name} (TIN: ${c.tin}) using the official DBE-stamped verification link below:\n${vLink}\n\nVerification Code: ${ref}\nOfficial DBE Verification Desk Callback: +251-11-551-1188\n\nThank you for your urgent cooperation,\nDevelopment Bank of Ethiopia — ${c.district}`);
     const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(gov.email)}&su=${sub}&body=${mailBody}`;
-    openExtVerify(coId, itemId, `Email Verification Sent to <strong>${gov.email}</strong> (${gov.office})<br><span class="muted">Subject: DBE Verification ${ref} · Link &amp; Code attached</span><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;"><a class="btn btn-navy btn-sm" style="text-decoration:none;" href="${gmailUrl}" target="_blank" rel="noopener">Open in Gmail Web ↗</a><button class="btn btn-glass btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${vLink}');toast('Verification link copied!');">Copy Link</button></div>`);
+    openExtVerify(coId, itemId, `Official DBE Email Sent to <strong>${gov.email}</strong> (${gov.office})<br><span class="muted">Subject: [URGENT · ${dl.hrs}h SLA] DBE Official Verification ${ref} · Due ${dl.dueStr}</span><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;"><a class="btn btn-navy btn-sm" style="text-decoration:none;" href="${gmailUrl}" target="_blank" rel="noopener">Open in Gmail Web ↗</a><button class="btn btn-glass btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${vLink}');toast('Stamped DBE verification link copied!');">Copy Link</button></div>`);
   }
 
   function openExtVerify(coId, itemId, confirmMsg) {
@@ -1961,6 +1996,7 @@
     const ref = 'DBE-VRF-' + (10000 + ((coId.length * 131 + itemId.charCodeAt(0) * 73) % 89999));
     const vLink = `https://verify.dbe.et/registry/${ref}?doc=${itemId}`;
     const s = (c.itemStates && c.itemStates[itemId]) || {};
+    const dl = getExtDeadlineInfo(c, itemId);
     const clkStart = s.reqAt || (c.stageTimes && c.stageTimes[1]) || Date.now();
     const clkHtml = it.st === 'verified'
       ? `<span class="badge b-green">Cleared in ${fmtDur(clkStart, s.verAt || Date.now())}</span>`
@@ -1969,6 +2005,17 @@
           : `<span class="badge b-blue">Clock starts on dispatch</span>`);
 
     document.getElementById('letterBody').innerHTML = `
+      <div style="background:linear-gradient(115deg,#0b2545 0%,#0f4c3a 100%);color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:10px;border-bottom:3px solid var(--gold);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="brand-logo" style="width:34px;height:34px;"><img src="dbe-logo.png" alt="DBE" style="width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';"/><svg style="display:none;" width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#109550" stroke-width="2.2"/><path d="M7 15L12 6.5L17 15H7Z" fill="#bd8434"/></svg></div>
+          <div>
+            <div style="font-size:11px;font-weight:800;letter-spacing:.05em;color:#fde68a;">DEVELOPMENT BANK OF ETHIOPIA · OFFICIAL PORTAL</div>
+            <div style="font-size:12px;font-weight:700;">${c.district} · Ref: ${ref} · Verify Desk: +251-11-551-1188</div>
+          </div>
+        </div>
+        <span class="badge" style="background:rgba(220,38,38,0.9);color:#fff;">URGENT · REPLY WITHIN ${dl.hrs}H</span>
+      </div>
+
       <div class="glass-sub">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
           <strong>${it.name[lang]}</strong>
@@ -1977,29 +2024,35 @@
         <div><strong>Applicant:</strong> ${c.name} · TIN ${c.tin}</div>
         <div><strong>File on Record:</strong> ${it.fileMeta ? it.fileMeta.name : 'Pending attachment'}</div>
         <div><strong>Issuing Authority:</strong> ${gov.office} (${gov.mgr})</div>
-        <div class="grid-2" style="gap:8px;margin-top:8px;">
-          <div><label class="lbl">Office SMS Phone</label><input type="text" id="extGovPhone" value="${(!gov.phone||gov.phone==='N/A')?'':gov.phone}" placeholder="Insert office phone number (+251...)" /></div>
-          <div><label class="lbl">Office Email (Webmail / Gmail / Gov)</label><input type="email" id="extGovEmail" value="${(!gov.email||gov.email==='N/A')?'':gov.email}" placeholder="Insert office email address" /></div>
+        <div class="grid-3" style="gap:8px;margin-top:8px;">
+          <div><label class="lbl">Office SMS Phone</label><input type="text" id="extGovPhone" value="${(!gov.phone||gov.phone==='N/A')?'':gov.phone}" placeholder="Insert office phone (+251...)" /></div>
+          <div><label class="lbl">Office Email (Webmail / Gov)</label><input type="email" id="extGovEmail" value="${(!gov.email||gov.email==='N/A')?'':gov.email}" placeholder="Insert office email" /></div>
+          <div><label class="lbl">Response Deadline (SLA)</label><select onchange="setExtSla('${c.id}','${it.id}',this.value)"><option value="24" ${dl.hrs===24?'selected':''}>Urgent: 24 Hours (1 Day)</option><option value="48" ${dl.hrs===48?'selected':''}>Priority: 48 Hours (2 Days)</option><option value="72" ${dl.hrs===72?'selected':''}>Standard: 72 Hours (3 Days)</option></select></div>
         </div>
       </div>
+
       <div id="extDispatchAlert" class="${confirmMsg?'':'hidden'}" style="margin-bottom:10px;">
-        ${confirmMsg ? `<div style="padding:10px 12px;border-radius:12px;background:rgba(16,149,80,0.13);border:1.5px solid rgba(16,149,80,0.45);color:#15803d;font-size:12px;">✓ ${confirmMsg}<div style="margin-top:4px;font-weight:800;">⏱ Turnaround clock is now counting on [${itemId}] for Committee tracking.</div></div>` : ''}
+        ${confirmMsg ? `<div style="padding:10px 12px;border-radius:12px;background:rgba(16,149,80,0.13);border:1.5px solid rgba(16,149,80,0.45);color:#15803d;font-size:12px;">✓ ${confirmMsg}<div style="margin-top:4px;font-weight:800;">⏱ Turnaround clock is now counting on [${itemId}] · Deadline: ${dl.dueStr}</div></div>` : ''}
       </div>
-      <div class="glass-sub" style="display:flex;gap:12px;align-items:center;border-color:var(--emerald);">
+
+      <div class="glass-sub" style="display:flex;gap:12px;align-items:center;border-color:var(--emerald);flex-wrap:wrap;">
         ${buildQrSvg(ref)}
-        <div style="font-size:12px;">
-          <strong style="color:var(--emerald);">Auto-SMS &amp; Email Verification Link</strong>
-          <div class="muted" style="margin:3px 0;">"DBE Request (${ref}): Verify [${itemId}] for ${c.name}. Open link or scan QR:"</div>
+        <div style="flex:1;min-width:200px;font-size:12px;">
+          <strong style="color:var(--emerald);">DBE-Stamped Link &amp; Priority Notice</strong>
+          <div style="color:#b91c1c;font-weight:800;font-size:11.5px;margin:2px 0;">⚠ Carefully review &amp; reply within ${dl.hrs} hours (Due: ${dl.dueStr})</div>
           <div style="font-family:monospace;font-size:11px;color:var(--blue);word-break:break-all;margin-bottom:8px;">${vLink}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" onclick="dispatchExtMsg('${c.id}','${it.id}','sms','${ref}')" title="Send SMS verification link & code and start turnaround timer">Dispatch SMS Link</button>
-            <button class="btn btn-navy btn-sm" onclick="dispatchExtMsg('${c.id}','${it.id}','email','${ref}')" title="Dispatch verification email (with Gmail Web / Copy options) and start timer">Send Email (Web / Copy)</button>
+            <button class="btn btn-primary btn-sm" onclick="dispatchExtMsg('${c.id}','${it.id}','sms','${ref}')" title="Send official DBE SMS with deadline and start turnaround timer">Dispatch Official SMS</button>
+            <button class="btn btn-navy btn-sm" onclick="dispatchExtMsg('${c.id}','${it.id}','email','${ref}')" title="Send official DBE email (with Gmail Web / Copy) and start timer">Send Official Email</button>
           </div>
         </div>
+        ${buildDbeStampSvg(c.district, ref)}
       </div>
+
       <div class="glass-sub" style="margin-bottom:0;">
-        <strong>External Authority Portal Response (PIN: 1234)</strong>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+        <strong>What the External Official Sees Upon Opening Link / Scanning QR (PIN: 1234)</strong>
+        <div class="muted" style="font-size:11.5px;margin:3px 0 8px;">Displays DBE Logo, Official Circular Stamp, District Ref (${ref}), Callback (+251-11-551-1188), and Deadline (${dl.dueStr}).</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <input type="text" id="extPin" value="1234" style="max-width:90px;padding:5px 8px;" />
           <button class="btn btn-primary btn-sm" onclick="extQrAct('${c.id}','${it.id}','verified','${ref}',true)" title="Confirm document authentic and stop turnaround clock">Authority Confirms Authentic ✓</button>
           <button class="btn btn-danger btn-sm" onclick="extQrAct('${c.id}','${it.id}','flagged','${ref}',true)" title="Flag discrepancy on this document">Flag Discrepancy ✗</button>
@@ -2012,19 +2065,21 @@
     const c = getCo(id), items = getItems(c), ref = 'DBE/VER/' + Math.floor(10000+Math.random()*90000);
     items.forEach(it => { if (it.ext && it.st==='missing') setItemSt(id, it.id, 'requested'); });
     const extItems = items.filter(it => it.ext);
+    const dueStr = new Date(Date.now() + 24*3600*1000).toLocaleString([], { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' });
     document.getElementById('letterBody').innerHTML = `
-      <div class="glass-sub" style="display:flex;gap:12px;align-items:center;">
+      <div class="glass-sub" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-color:var(--navy);">
         ${buildQrSvg(ref)}
-        <div style="white-space:pre-line;font-size:12px;"><strong>DEVELOPMENT BANK OF ETHIOPIA — RECEIVING RECEIPT</strong>
+        <div style="flex:1;min-width:200px;white-space:pre-line;font-size:12px;"><strong>DEVELOPMENT BANK OF ETHIOPIA — OFFICIAL PARALLEL VERIFICATION &amp; RECEIVING SHEET</strong>
 Applicant: ${c.name} | Contact: ${c.contactPerson} (${c.contactPhone})
-Product: ${c.product.toUpperCase()} (${(c.amount/1e6).toFixed(1)}M ETB) | Ref: ${ref}
-Submitted Docs: ${items.filter(x=>x.st!=='missing').map(x=>'['+x.id+']').join(', ')}
-Received by: DBE Customer Advisor Desk | ${new Date().toLocaleDateString()}</div>
+Product: ${c.product.toUpperCase()} (${(c.amount/1e6).toFixed(1)}M ETB) | District: ${c.district} | Ref: ${ref}
+Priority Notice: Carefully review &amp; respond within 24 hours (Due: ${dueStr})
+Verify Authenticity Callback: +251-11-551-1188 | Received by: DBE Customer Advisor Desk</div>
+        ${buildDbeStampSvg(c.district, ref)}
       </div>
       <div class="glass-sub" style="border-color:var(--emerald);margin-bottom:0;">
         <strong>External Office QR Verification Portal (PIN: 1234)</strong>
         <div style="display:flex;gap:6px;align-items:center;margin:6px 0;"><input type="text" id="extPin" value="1234" style="max-width:100px;padding:4px 8px;" /><span class="muted">Verify or flag external documents:</span></div>
-        ${extItems.map(it=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;border-top:1px solid var(--line);padding-top:5px;margin-top:5px;"><span>${it.name[lang]}</span><div style="display:flex;gap:4px;align-items:center;">${statusBadge(it.st)}<button class="btn btn-glass btn-sm" title="Send SMS, Email & QR Link" onclick="openExtVerify('${c.id}','${it.id}')">SMS/QR</button><button class="btn btn-primary btn-sm" title="Confirm Authentic (Verified)" onclick="extQrAct('${c.id}','${it.id}','verified','${ref}',false)">✓</button><button class="btn btn-danger btn-sm" title="Flag Discrepancy" onclick="extQrAct('${c.id}','${it.id}','flagged','${ref}',false)">✕</button></div></div>`).join('')}
+        ${extItems.map(it=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;border-top:1px solid var(--line);padding-top:5px;margin-top:5px;"><span>${it.name[lang]}</span><div style="display:flex;gap:4px;align-items:center;">${statusBadge(it.st)}<button class="btn btn-glass btn-sm" title="Send Official DBE SMS, Email & QR Link" onclick="openExtVerify('${c.id}','${it.id}')">SMS/QR</button><button class="btn btn-primary btn-sm" title="Confirm Authentic (Verified)" onclick="extQrAct('${c.id}','${it.id}','verified','${ref}',false)">✓</button><button class="btn btn-danger btn-sm" title="Flag Discrepancy" onclick="extQrAct('${c.id}','${it.id}','flagged','${ref}',false)">✕</button></div></div>`).join('')}
       </div>`;
     document.getElementById('letterModal').classList.remove('hidden');
   }
