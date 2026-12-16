@@ -775,7 +775,7 @@
   function getItems(co) {
     return buildTemplates(co).map(tpl => {
       const s = (co.itemStates && co.itemStates[tpl.id]) || { st: tpl.def, copies: 2, note: tpl.note, fileMeta: null };
-      return { ...tpl, st: s.st, copies: s.copies || 2, note: s.note || tpl.note, fileMeta: s.fileMeta };
+      return { ...tpl, st: s.st, copies: s.copies || 2, note: s.note || tpl.note, fileMeta: s.fileMeta, apiRef: s.apiRef || '' };
     });
   }
 
@@ -913,7 +913,17 @@
     persist();
   }
   function setAmt(v) { document.getElementById('amountInput').value=v; saveStep1(); renderAll(); }
-  function triggerFileUpload(id) { pendingUploadId=id; const fp=document.getElementById('itemFilePicker'); fp.value=''; fp.click(); }
+  function triggerFileUpload(id, fromModal) {
+    if (!fromModal && typeof getApiLaneInfo === 'function' && getApiLaneInfo(id) && id !== '702') {
+      openDocRefPrompt(activeId, id);
+      return;
+    }
+    window._uploadFromModal = !!fromModal;
+    pendingUploadId = id;
+    const fp = document.getElementById('itemFilePicker');
+    fp.value = '';
+    fp.click();
+  }
   function switchApplicantCo(id) {
     activeId = id;
     selOffId = id;
@@ -959,21 +969,19 @@
     document.getElementById('docHelpModal').classList.remove('hidden');
   }
 
-  async function onItemFileChosen(e) {
-    const f = e.target.files[0], itemId = pendingUploadId;
-    pendingUploadId = null;
-    if (!f || !itemId) return;
-    const co = getCo(activeId);
+  async function finalizeDocUpload(co, itemId, f) {
     sessionFiles[co.id + '_' + itemId] = f;
+    const prevRef = (co.itemStates[itemId] && co.itemStates[itemId].apiRef) || '';
     co.itemStates[itemId] = {
       st: 'submitted',
       copies: 2,
-      note: { en: 'Uploaded by Applicant — ready for DBE Officer review.', am: 'በአመልካች ተልኳል — ለባንክ ግምገማ ዝግጁ።' },
+      apiRef: prevRef,
+      note: { en: 'Uploaded by Applicant — ready for DBE review.', am: 'በአመልካች ተልኳል — ለባንክ ግምገማ ዝግጁ።' },
       fileMeta: { name: f.name, size: f.size }
     };
 
     if (f.name.toLowerCase().endsWith('.doc') || f.name.toLowerCase().endsWith('.docx')) {
-      toast('Attached! Tip: Save as .pdf from Word so Officer AI & Financial Workbench can read it automatically.');
+      toast('Attached! Tip: Save proposals as .pdf from Word so text & financials sync automatically.');
     } else {
       try {
         const txt = await extractFileText(f);
@@ -993,9 +1001,129 @@
     co.itemStates[itemId].upAt = Date.now();
     checkCompleteFile(co);
     logEv(co, `Uploaded [${itemId}] ${f.name}`);
+  }
+
+  async function onItemFileChosen(e) {
+    const f = e.target.files[0], itemId = pendingUploadId, fromModal = !!window._uploadFromModal;
+    pendingUploadId = null;
+    window._uploadFromModal = false;
+    if (!f || !itemId) return;
+
+    if (fromModal) {
+      window._pendingModalFile = f;
+      const lbl = document.getElementById('docModalFileStatus');
+      if (lbl) {
+        lbl.style.color = '#15803d';
+        lbl.textContent = `✓ Selected: ${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+      }
+      const errEl = document.getElementById('docApiRefErr');
+      if (errEl) errEl.classList.add('hidden');
+      return;
+    }
+
+    const co = getCo(activeId);
+    await finalizeDocUpload(co, itemId, f);
     persist();
     renderAll();
-    toast(itemId === '902' ? `Uploaded "${f.name}" — synced to Officer AI Review & Stage 3!` : `Attached "${f.name}"`);
+    toast(itemId === '902' ? `Uploaded "${f.name}" — synced to Officer Review & Stage 3!` : `Attached "${f.name}"`);
+  }
+
+  function getDocRefSpec(itemId, co) {
+    const tin = (co.tin || '').replace(/\D/g, '');
+    const specs = {
+      '204': { lbl:'10-Digit Taxpayer Identification Number (TIN)', hint:'Enter your 10-digit TIN (e.g. 0045918273).', where:'Printed at the top of your Ministry of Revenues TIN Certificate (yellow/white card). Must be exactly 10 digits with no spaces.', ph:'e.g. 0045918273', def:tin, re:/^\d{10}$/, err:'Please enter your exact 10-digit TIN (numbers only).' },
+      '205': { lbl:'Spouse / ≥5% Shareholders 10-Digit TIN(s)', hint:'Enter the 10-digit TIN(s) of your spouse (Sole Prop) or shareholders owning ≥5% (PLC).', where:'Found on each shareholder’s or spouse’s Ministry of Revenues TIN Certificate (10 digits each).', ph:'e.g. 0012345678, 0045678910', def:(co.entity==='plc'?co.shareholders:''), re:/\d{10}/, err:'Please include at least one valid 10-digit TIN.' },
+      '206': { lbl:'12-Digit Fayda FIN (or 16-Digit FAN)', hint:'Enter your 12-digit Fayda FIN or 16-digit FAN (numbers only).', where:'Your 12-digit FIN (Fayda Identification Number) is shown on your Fayda digital ID PDF, SMS, or Fayda app. Your 16-digit FAN is printed on the front of your physical Fayda card.', ph:'e.g. 884210935521', def:(co.faydaFin||'').replace(/\D/g,''), re:/^(\d{12}|\d{16})$/, err:'Fayda number must be exactly 12 digits (FIN) or 16 digits (FAN).' },
+      '202': { lbl:'Commercial Registration Certificate Number', hint:`Enter your Commercial Registration No. (paired with your 10-digit TIN ${tin||'from Step 1'}).`, where:'Printed near the top-right or header of your Principal Commercial Registration Certificate from the Ministry of Trade / Regional Trade Bureau (e.g. MTI/AA/2018/...).', ph:'e.g. MTI/AA/2018/00941', def:co.certNo||'', min:5, err:'Please enter your Commercial Registration Number (at least 5 characters).' },
+      '203': { lbl:'Renewed Business License Number', hint:`Enter the exact Business License Number printed on your renewed license.`, where:'Located in the upper section of your Renewed Business License from the Ministry of Trade & Regional Integration (eTrade) or Regional Trade Bureau.', ph:'e.g. AA/BL/14/009842', def:co.certNo||'', min:5, err:'Please enter your Business License Number before saving.' },
+      'EXP': { lbl:'Existing Business License Number', hint:'Enter the license number of your existing business.', where:'Printed on the header of your current renewed Business License certificate.', ph:'e.g. AA/BL/14/009842', def:co.certNo||'', min:5, err:'Please enter your existing Business License Number.' },
+      '207': { lbl:'VAT Registration Certificate Number', hint:'Enter the VAT Certificate Number (separate from your 10-digit TIN).', where:'Printed on your Ministry of Revenues VAT Registration Certificate—usually labeled "VAT Reg. No." or Certificate No. near the top.', ph:'e.g. VAT-AA-0049218', def:'', min:4, err:'Please enter your VAT Registration Certificate Number.' },
+      '704': { lbl:'Tax Clearance Letter Reference Number', hint:'Enter the Reference Number printed on your Tax Clearance letter.', where:'Found at the top-right or "Ref. No." line of the Tax Clearance letter issued by the Ministry of Revenues / Regional Revenue Bureau.', ph:'e.g. MOR/TC/2018/8812', def:'', min:4, err:'Please enter your Tax Clearance Reference Number.' },
+      '111': { lbl:'DARS Power of Attorney Reference Number', hint:'Enter the Document / Authentication Reference Number from your DARS stamp.', where:'Look at the DARS (ውልና ማስረጃ) authentication seal/cover page on your Power of Attorney for the Registration/Archive Reference Number.', ph:'e.g. DARS/AA/04/19284/2018', def:'', min:5, err:'Please enter the DARS Reference Number from your Power of Attorney.' },
+      '301': { lbl:'DARS Lease Authentication / Contract Reference Number', hint:'Enter the Authentication Reference Number from your notarized lease.', where:'Printed on the DARS (ውልና ማስረጃ) stamp or cover sheet of your authenticated premises lease contract (or Land Lease contract header).', ph:'e.g. DARS/AA/07/55210/2018', def:'', min:5, err:'Please enter the DARS / Lease Reference Number.' },
+      '201': { lbl:'Investment Permit Number', hint:'Enter the Permit Number printed on your Investment Permit.', where:'Found at the top of your Investment Permit issued by the Ethiopian Investment Commission (EIC) or Regional Investment Bureau.', ph:'e.g. EIC/IP/2018/1142', def:'', min:4, err:'Please enter your Investment Permit Number.' },
+      '208': { lbl:'Foreign Expert Work Permit Number', hint:'Enter the Work Permit Number for the foreign specialist.', where:'Printed on the front of the Work Permit issued by EIC or the Ministry of Labor & Skills.', ph:'e.g. WP/2018/00419', def:'', min:4, err:'Please enter the Work Permit Number.' }
+    };
+    return specs[itemId] || { lbl:'Document Reference Number', hint:'Enter the Reference / Certificate Number printed on your document.', where:'Look near the top header or official stamp on your scanned document.', ph:'Enter reference number', def:'', min:4, err:'Please enter the document reference number.' };
+  }
+
+  function openDocRefPrompt(coId, itemId) {
+    const co = getCo(coId), it = getItems(co).find(x => x.id === itemId);
+    const spec = getDocRefSpec(itemId, co);
+    window._pendingModalFile = null;
+    const curVal = (it && it.apiRef) ? it.apiRef : spec.def;
+    const existingFm = it && it.fileMeta;
+
+    document.getElementById('dhTitle').textContent = lang==='am' ? `የሰነድ መረጃ እና መጫኛ — [${itemId}]` : `Document Details & Upload — [${itemId}]`;
+    document.getElementById('dhBody').innerHTML = `
+      <div class="glass-sub">
+        <strong>${it ? it.name[lang] : itemId}</strong>
+        <div class="muted" style="margin-top:3px;">${lang==='am'?'ከታች የሰነዱን መለያ ቁጥር ይሙሉና የተስካነውን ፋይል ይጫኑ።':'Enter the official number printed on your document below, then upload your scanned file.'}</div>
+      </div>
+
+      <div class="glass-sub">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
+          <label class="lbl" style="margin:0;">${spec.lbl} <span style="color:var(--red);">*</span></label>
+          <button type="button" class="help-q" title="Where do I find this number?" onclick="document.getElementById('docRefHelpTip').classList.toggle('hidden')">?</button>
+        </div>
+        <input type="text" id="docApiRefInput" value="${String(curVal).replace(/"/g,'&quot;')}" placeholder="${spec.ph}" />
+        <div class="muted" style="font-size:11.5px;margin-top:5px;">${spec.hint}</div>
+        <div id="docRefHelpTip" class="hidden" style="margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(189,132,52,0.13);border:1px solid rgba(189,132,52,0.4);font-size:12px;">
+          <strong>Where to find this number:</strong><br>${spec.where}
+        </div>
+      </div>
+
+      <div class="glass-sub" style="border-style:dashed;border-width:1.5px;border-color:var(--emerald);margin-bottom:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong style="font-size:13px;">${lang==='am'?'የተስካነ ሰነድ ይጫኑ (PDF / ፎቶ)':'Upload Scanned Document (PDF / Image)'}</strong>
+            <div id="docModalFileStatus" style="font-size:11.5px;margin-top:2px;color:${existingFm?'#15803d':'var(--muted)'};font-weight:${existingFm?'700':'400'};">
+              ${existingFm ? `On file: ${existingFm.name} (you can replace below)` : 'No file selected yet'}
+            </div>
+          </div>
+          <button type="button" class="btn btn-glass btn-sm" onclick="triggerFileUpload('${itemId}', true)">${existingFm ? 'Replace File' : 'Choose File'}</button>
+        </div>
+        <div id="docApiRefErr" class="hidden" style="margin-top:8px;color:#b91c1c;font-size:12px;font-weight:700;"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+          <button type="button" class="btn btn-glass btn-sm" onclick="closeModal('docHelpModal')">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveDocApiRef('${co.id}','${itemId}')">Save &amp; Continue →</button>
+        </div>
+      </div>`;
+    document.getElementById('docHelpModal').classList.remove('hidden');
+  }
+
+  async function saveDocApiRef(coId, itemId) {
+    const co = getCo(coId), spec = getDocRefSpec(itemId, co);
+    const inp = document.getElementById('docApiRefInput'), errEl = document.getElementById('docApiRefErr');
+    const val = (inp ? inp.value : '').trim();
+    const normalized = ['204','206'].includes(itemId) ? val.replace(/[\s-]/g, '') : val;
+    const ok = spec.re ? spec.re.test(normalized) : (normalized.length >= (spec.min || 4));
+    if (!ok) {
+      if (errEl) { errEl.classList.remove('hidden'); errEl.textContent = spec.err; }
+      if (inp) inp.focus();
+      return;
+    }
+
+    const existingFm = co.itemStates[itemId] && co.itemStates[itemId].fileMeta;
+    if (!window._pendingModalFile && !existingFm) {
+      if (errEl) { errEl.classList.remove('hidden'); errEl.textContent = 'Please upload your scanned document file before clicking Save & Continue.'; }
+      return;
+    }
+
+    if (window._pendingModalFile) {
+      const f = window._pendingModalFile;
+      window._pendingModalFile = null;
+      await finalizeDocUpload(co, itemId, f);
+    }
+
+    const cleanVal = ['204','206'].includes(itemId) ? val.replace(/[\s-]/g, '') : val;
+    co.itemStates[itemId].apiRef = cleanVal;
+    co.itemStates[itemId].note = { en:`Uploaded (Ref: ${cleanVal}) — ready for DBE check.`, am:`ተልኳል (መለያ: ${cleanVal})።` };
+    logEv(co, `Saved [${itemId}] Ref No: ${cleanVal}`);
+    persist();
+    closeModal('docHelpModal');
+    renderAll();
+    toast(`Saved [${itemId}] (${cleanVal}) ✓`);
   }
   const helpMap = {
     '100': { en:'Written letter stating planned business, workplace address, New/Expansion, capital goods type/qty & lease/loan ETB.', am:'የሚሰራው ስራ፣ አድራሻ፣ አዲስ/ማስፋፊያ፣ የማሽን አይነትና ብዛት እና የብር መጠን የሚገልጽ ደብዳቤ።' },
@@ -1064,7 +1192,8 @@
     const start = s.reqAt || s.upAt || (co.stageTimes && co.stageTimes[1]);
     if (!start) return '';
     if (it.st === 'verified' && s.verAt) {
-      return `<div class="tabular" style="font-size:10.5px;margin-top:2px;color:#15803d;font-weight:700;">Cleared in ${fmtDur(start, s.verAt)}</div>`;
+      const via = s.verChannel ? ` · ${s.verChannel}` : '';
+      return `<div class="tabular" style="font-size:10.5px;margin-top:2px;color:#15803d;font-weight:700;">Cleared in ${fmtDur(start, s.verAt)}${via}</div>`;
     }
     if (it.st === 'requested') {
       return `<div class="tabular doc-live-tick" data-start="${start}" data-prefix="${lang==='am'?'መልስ በመጠበቅ ላይ: ':'⏱ Counting: '}" style="font-size:10.5px;margin-top:2px;color:#b45309;font-weight:800;">${lang==='am'?'መልስ በመጠበቅ ላይ: ':'⏱ Counting: '}${fmtDur(start)}</div>`;
@@ -1319,7 +1448,7 @@
         const fm = it.fileMeta;
         const cleanTitle = it.name[lang].replace(/^\[[^\]]+\]\s*/, '');
         return `<div class="row-item">
-          <div style="flex:1;min-width:210px;"><strong style="font-size:13px;">${cleanTitle}</strong><button class="help-q" title="${lang==='am'?'ሰነዱን ከየት ማግኘት እንደሚቻል መመሪያ እይ':'View Document Guide & Where to Obtain in Ethiopia'}" onclick="event.stopPropagation();openDocHelp('${it.id}')">?</button><div class="muted">${it.note[lang]}</div>${fm?`<div style="font-size:11px;color:var(--blue);font-weight:700;">File: ${fm.name}</div>`:''}</div>
+          <div style="flex:1;min-width:210px;"><strong style="font-size:13px;">${cleanTitle}</strong><button class="help-q" title="${lang==='am'?'ሰነዱን ከየት ማግኘት እንደሚቻል መመሪያ እይ':'View Document Guide & Where to Obtain in Ethiopia'}" onclick="event.stopPropagation();openDocHelp('${it.id}')">?</button><div class="muted">${it.note[lang]}</div>${fm?`<div style="font-size:11px;color:var(--blue);font-weight:700;">File: ${fm.name}${it.apiRef?` · <span style="color:var(--emerald);">Ref No.: ${it.apiRef}</span>`:''}</div>`:''}</div>
           <div style="display:flex;gap:6px;align-items:center;">${statusBadge(it.st)}${it.st!=='verified'?`<button class="btn ${it.st==='missing'||it.st==='flagged'?'btn-primary':'btn-glass'} btn-sm" onclick="event.stopPropagation();triggerFileUpload('${it.id}')">${fm?'Replace':'Upload'}</button>`:''}</div>
         </div>`;
       }).join('') + `<div class="acc-collapse-foot"><button class="btn btn-glass btn-sm" onclick="openTracks['${gk}']=false;renderAll();">${lang==='am'?'ዝርዝር ዝጋ ▴':'Collapse section ▴'}</button></div></div>` : '';
@@ -1693,11 +1822,12 @@
                 <thead><tr><th style="text-align:left;">Code &amp; Document Type</th><th>Copies</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>
                   ${grp.map(it=>`<tr>
-                    <td style="text-align:left;"><strong>${it.name[lang]}</strong>${it.fileMeta?`<div style="font-size:11px;color:var(--blue);">File: ${it.fileMeta.name}</div>`:''}</td>
+                    <td style="text-align:left;"><strong>${it.name[lang]}</strong>${it.fileMeta?`<div style="font-size:11px;color:var(--blue);">File: ${it.fileMeta.name}${it.apiRef?` · <span style="color:var(--emerald);font-weight:700;">API ID: ${it.apiRef}</span>`:''}</div>`:''}</td>
                     <td style="text-align:center;">${it.copies||2}</td>
                     <td>${statusBadge(it.st)}${docWaitBadge(sel, it)}</td>
                     <td><div style="display:flex;gap:4px;justify-content:flex-end;">
-                      ${it.ext?`<button class="btn btn-glass btn-sm" onclick="openExtVerify('${sel.id}','${it.id}')" title="${lang==='am'?'በSMS፣ ኢሜይል እና QR ሊንክ ከውጭ መስሪያ ቤት አረጋግጥ':'External Office Verification: Send SMS, Email & QR Link'}">QR</button>`:''}
+                      ${it.ext && getApiLaneInfo(it.id)?`<button class="btn btn-navy btn-sm" onclick="runLane1Api('${sel.id}','${it.id}',false)" title="${lang==='am'?'Lane 1: ፈጣን API / የመስሪያ ቤት ሲስተም ማረጋገጫ':'Lane 1: Instant API / Bank-MoU Lookup (if agency permission active)'}">⚡API</button>`:''}
+                      ${it.ext?`<button class="btn btn-glass btn-sm" onclick="openExtVerify('${sel.id}','${it.id}')" title="${lang==='am'?'Lane 2: በSMS፣ ኢሜይል እና QR ሊንክ ከውጭ መስሪያ ቤት አረጋግጥ':'Lane 2: Stamped SMS, Email & QR Verification (or view Hybrid options)'}">QR</button>`:''}
                       ${sessionFiles[sel.id+'_'+it.id]?`<button class="btn btn-glass btn-sm" onclick="auditAttached('${sel.id}','${it.id}')" title="${lang==='am'?'በተያያዘው ፋይል ላይ የAI ቅድመ-ፍተሻ አካሂድ':'Run AI Pre-Screen Audit on Attached File'}">AI</button>`:''}
                       ${it.st!=='verified'?`<button class="btn btn-primary btn-sm" onclick="setItemSt('${sel.id}','${it.id}','verified')" title="${lang==='am'?'ሰነዱ ትክክል መሆኑን አረጋግጥ (Verified)':'Mark Document Verified (Approve)'}">✓</button>`:''}
                       ${it.st!=='flagged'?`<button class="btn btn-danger btn-sm" onclick="setItemSt('${sel.id}','${it.id}','flagged')" title="${lang==='am'?'ስህተት ወይም የጎደለ መረጃ ምልክት አድርግ (Flag)':'Flag Document / Request Correction from Applicant'}">✕</button>`:''}
@@ -1752,7 +1882,10 @@
           <div class="glass-sub"><strong>&gt;=5% Shareholders &amp; Credit [702]</strong><div class="muted">${sel.shareholders}</div></div>
           <div class="glass-sub"><strong>Collateral Registry &amp; Track Record</strong><div class="muted">Domestic &amp; foreign bank reference check.</div></div>
         </div>
-        <button class="btn btn-primary" onclick="getCo('${sel.id}').kycCleared=true;setStage('${sel.id}',3);toast('KYC Cleared!');">Clear KYC &amp; Advance to Stage 3 →</button>`;
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" onclick="runStage2ApiChecks('${sel.id}')" title="Lane 1: VeriFayda 2.0 & NBE CRB/EMCR API Lookup">⚡ Run VeriFayda 2.0 &amp; NBE CRB/EMCR Check</button>
+          <button class="btn btn-primary" onclick="getCo('${sel.id}').kycCleared=true;setStage('${sel.id}',3);toast('KYC Cleared!');">Clear KYC &amp; Advance to Stage 3 →</button>
+        </div>`;
     } else if (officerStage === 3) {
       const m = compute5YrModel(sel), tab = window._finTab||'pnl', fmtM = v => (v/1e6).toFixed(2)+'M';
       let tbl = '';
@@ -1946,6 +2079,96 @@
     openExtVerify(coId, itemId);
   }
 
+  function getApiLaneInfo(itemId) {
+    const map = {
+      '206': { agency:'VeriFayda 2.0 (NIDP / EthSwitch)', endpoint:'POST /ethswitch/verifayda/v2/verify', portalUrl:'' },
+      '702': { agency:'NBE Credit Ref Bureau & EMCR', endpoint:'GET /nbe/crb-emcr/v1/lookup', portalUrl:'https://emcr.nbe.gov.et' },
+      '202': { agency:'MoTRI Online Registry (eTrade)', endpoint:'GET /motri/otrels/v1/registration', portalUrl:'https://etrade.gov.et' },
+      '203': { agency:'MoTRI Business License Checker', endpoint:'GET /motri/otrels/v1/license', portalUrl:'https://etrade.gov.et' },
+      'EXP': { agency:'MoTRI License & Renewal API', endpoint:'GET /motri/otrels/v1/license', portalUrl:'https://etrade.gov.et' },
+      '111': { agency:'DARS Bank Verification Desk (MoU)', endpoint:'GET /dars/bank-verify/v1/poa', portalUrl:'https://dars.gov.et' },
+      '301': { agency:'DARS Authenticated Lease (MoU)', endpoint:'GET /dars/bank-verify/v1/lease', portalUrl:'https://dars.gov.et' },
+      '204': { agency:'Ministry of Revenues (eTax / TIN)', endpoint:'GET /mor/etax/v1/tin-verify', portalUrl:'https://mor.gov.et' },
+      '205': { agency:'Ministry of Revenues (eTax / TIN)', endpoint:'GET /mor/etax/v1/tin-verify', portalUrl:'https://mor.gov.et' },
+      '207': { agency:'Ministry of Revenues (VAT Reg)', endpoint:'GET /mor/etax/v1/vat-verify', portalUrl:'https://mor.gov.et' },
+      '704': { agency:'Ministry of Revenues (Clearance)', endpoint:'GET /mor/etax/v1/clearance', portalUrl:'https://mor.gov.et' },
+      '201': { agency:'EIC / MInT eServices Registry', endpoint:'GET /eic/eservices/v1/permit', portalUrl:'https://eservices.gov.et' },
+      '208': { agency:'EIC / MInT Work Permit Registry', endpoint:'GET /eic/eservices/v1/work-permit', portalUrl:'https://eservices.gov.et' }
+    };
+    return map[itemId] || null;
+  }
+
+  function renderLane1Box(c, it, ref) {
+    const api = getApiLaneInfo(it.id);
+    if (!api) {
+      return `<div class="glass-sub" style="border-left:4px solid var(--amber);padding:9px 12px;margin-bottom:10px;font-size:12px;">
+        <strong>Lane 2 Active (${docOfficeGroup(it.id)})</strong> — <span class="muted">No open bank API yet for this local/regional desk; uses DBE-Stamped SMS / Email / QR + OTP below.</span>
+      </div>`;
+    }
+    return `<div class="glass-sub" style="border-left:4px solid var(--blue);background:rgba(37,99,235,0.06);margin-bottom:10px;font-size:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+        <strong style="color:var(--blue);">⚡ Lane 1 Alternative: ${api.agency}</strong>
+        <span class="badge b-blue">API / Bank-MoU Capable</span>
+      </div>
+      <div class="muted" style="font-size:11.5px;margin-bottom:6px;">Endpoint: <code>${api.endpoint}</code> · Query ID: <strong>${it.apiRef || c.tin || 'Not provided'}</strong> (TIN: ${c.tin || '—'})</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-navy btn-sm" onclick="runLane1Api('${c.id}','${it.id}',true,'${ref}')">Test Lane 1 API Check ⚡</button>
+        <button class="btn btn-glass btn-sm" onclick="simLane1Fallback('${c.id}','${it.id}')">Simulate Permission Pending → Use Lane 2 ↓</button>
+        ${api.portalUrl ? `<a class="btn btn-glass btn-sm" style="text-decoration:none;" href="${api.portalUrl}" target="_blank" rel="noopener">Open Gov Portal ↗</a>` : ''}
+      </div>
+    </div>`;
+  }
+
+  function runLane1Api(coId, itemId, fromModal, ref) {
+    const c = getCo(coId), api = getApiLaneInfo(itemId);
+    if (!api) return;
+    c.itemStates = c.itemStates || {};
+    const cur = c.itemStates[itemId] || { copies:2, fileMeta:null };
+    const reqAt = cur.reqAt || Date.now() - 1500;
+    c.itemStates[itemId] = {
+      ...cur,
+      st: 'verified',
+      reqAt,
+      verAt: Date.now(),
+      verChannel: 'Lane 1 API ⚡',
+      note: { en:`Verified via ${api.agency} API.`, am:`በ${api.agency} API ተረጋግጧል።` }
+    };
+    checkCompleteFile(c);
+    logEv(c, `[${itemId}] verified via Lane 1 API (${api.agency})`);
+    persist();
+    if (fromModal) {
+      const qId = (c.itemStates[itemId] && c.itemStates[itemId].apiRef) || c.tin || c.certNo || 'Record';
+      openExtVerify(coId, itemId, `<strong>Lane 1 API Succeeded ⚡</strong> (${api.agency})<br><span class="muted">Verified ID <strong>${qId}</strong> (TIN ${c.tin||'—'}) against ${api.endpoint} in 1.5s — no manual office wait needed.</span>`);
+    } else {
+      renderAll();
+      toast(`Lane 1 API Verified [${itemId}] via ${api.agency} ⚡`);
+    }
+  }
+
+  function simLane1Fallback(coId, itemId) {
+    const api = getApiLaneInfo(itemId);
+    const alertBox = document.getElementById('extDispatchAlert');
+    if (alertBox) {
+      alertBox.classList.remove('hidden');
+      alertBox.innerHTML = `<div style="padding:10px 12px;border-radius:12px;background:rgba(217,119,6,0.14);border:1.5px solid rgba(217,119,6,0.45);color:#b45309;font-size:12px;"><strong>Lane 1 Fallback Triggered:</strong> ${api ? api.agency : 'Agency'} API permission pending or unreachable.<br>Use <strong>Lane 2 (DBE-Stamped SMS / Email / QR + OTP)</strong> right below so the application never stalls.</div>`;
+    }
+    toast('API permission pending — routed to Lane 2 (QR / SMS / OTP)');
+  }
+
+  function runStage2ApiChecks(coId) {
+    const c = getCo(coId);
+    ['206','702'].forEach(id => {
+      if (c.itemStates && c.itemStates[id]) {
+        const cur = c.itemStates[id];
+        c.itemStates[id] = { ...cur, st:'verified', reqAt:cur.reqAt||Date.now()-1800, verAt:Date.now(), verChannel:'Lane 1 API ⚡', note:{en:'Verified via VeriFayda 2.0 / NBE EMCR-CRB.',am:'በፋይዳ እና ብሔራዊ ባንክ API ተረጋግጧል።'} };
+      }
+    });
+    checkCompleteFile(c);
+    logEv(c, 'Stage 2 VeriFayda 2.0 + NBE CRB/EMCR API checks cleared');
+    persist(); renderOfficer();
+    toast('VeriFayda 2.0 & NBE CRB/EMCR API Checks Cleared ⚡');
+  }
+
   function dispatchExtMsg(coId, itemId, channel, ref) {
     const c = getCo(coId), it = getItems(c).find(x => x.id === itemId);
     const gov = matchGovOffice(itemId);
@@ -2031,6 +2254,7 @@
         </div>
       </div>
 
+      ${renderLane1Box(c, it, ref)}
       <div id="extDispatchAlert" class="${confirmMsg?'':'hidden'}" style="margin-bottom:10px;">
         ${confirmMsg ? `<div style="padding:10px 12px;border-radius:12px;background:rgba(16,149,80,0.13);border:1.5px solid rgba(16,149,80,0.45);color:#15803d;font-size:12px;">✓ ${confirmMsg}<div style="margin-top:4px;font-weight:800;">⏱ Turnaround clock is now counting on [${itemId}] · Deadline: ${dl.dueStr}</div></div>` : ''}
       </div>
@@ -2050,10 +2274,14 @@
       </div>
 
       <div class="glass-sub" style="margin-bottom:0;">
-        <strong>What the External Official Sees Upon Opening Link / Scanning QR (PIN: 1234)</strong>
+        <strong>What the External Official Sees Upon Opening Link / Scanning QR</strong>
         <div class="muted" style="font-size:11.5px;margin:3px 0 8px;">Displays DBE Logo, Official Circular Stamp, District Ref (${ref}), Callback (+251-11-551-1188), and Deadline (${dl.dueStr}).</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+          <button class="btn btn-navy btn-sm" onclick="sendExtOtp('${c.id}','${it.id}')">Send 6-Digit OTP to Registered Phone</button>
+          <span id="extOtpMsg" class="muted" style="font-size:11.5px;"></span>
+        </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <input type="text" id="extPin" value="1234" style="max-width:90px;padding:5px 8px;" />
+          <input type="text" id="extPin" placeholder="6-digit OTP" style="max-width:110px;padding:5px 8px;" />
           <button class="btn btn-primary btn-sm" onclick="extQrAct('${c.id}','${it.id}','verified','${ref}',true)" title="Confirm document authentic and stop turnaround clock">Authority Confirms Authentic ✓</button>
           <button class="btn btn-danger btn-sm" onclick="extQrAct('${c.id}','${it.id}','flagged','${ref}',true)" title="Flag discrepancy on this document">Flag Discrepancy ✗</button>
         </div>
@@ -2083,9 +2311,36 @@ Verify Authenticity Callback: +251-11-551-1188 | Received by: DBE Customer Advis
       </div>`;
     document.getElementById('letterModal').classList.remove('hidden');
   }
+  function sendExtOtp(coId, itemId) {
+    const gov = matchGovOffice(itemId);
+    const phEl = document.getElementById('extGovPhone');
+    if (phEl) { gov.phone = phEl.value.trim(); saveGov(); }
+    const msgEl = document.getElementById('extOtpMsg');
+    if (!gov.phone || gov.phone.toUpperCase() === 'N/A' || gov.phone.replace(/\D/g, '').length < 7) {
+      if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = 'Insert the registered office phone number above first.'; }
+      if (phEl) phEl.focus();
+      return;
+    }
+    const otp = String(Math.floor(100000 + Math.random() * 899999));
+    window._extOtp = otp;
+    const pinEl = document.getElementById('extPin');
+    if (pinEl) pinEl.value = otp;
+    if (msgEl) {
+      msgEl.style.color = '#15803d';
+      msgEl.innerHTML = `✓ 6-digit OTP (<strong>${otp}</strong>) sent to registered phone <strong>${gov.phone}</strong>`;
+    }
+  }
+
   function extQrAct(coId, itemId, st, ref, single) {
-    if ((document.getElementById('extPin').value||'').length < 4) { toast('Enter 4-digit Authority PIN.'); return; }
+    const pin = (document.getElementById('extPin').value || '').trim();
+    if (pin.length < 4) { toast('Click "Send 6-Digit OTP" first (or enter backup Focal PIN 1234).'); return; }
+    if (single && window._extOtp && pin !== window._extOtp && pin !== '1234') {
+      toast('Invalid OTP for this registered office.'); return;
+    }
+    window._extOtp = null;
     setItemSt(coId, itemId, st);
+    const coTmp = getCo(coId);
+    if (coTmp.itemStates && coTmp.itemStates[itemId]) { coTmp.itemStates[itemId].verChannel = 'Lane 2 QR/OTP'; persist(); }
     toast(`Issuing office marked [${itemId}] ${st} (${ref})`);
     if (single) openExtVerify(coId, itemId); else generateLetters(coId);
   }
